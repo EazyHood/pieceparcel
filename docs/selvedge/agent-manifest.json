@@ -1,0 +1,67 @@
+{
+  "brand": "Selvedge",
+  "networks": [
+    {
+      "name": "selvedge",
+      "front_man": "wheel",
+      "hocon": "./selvedge.network.json",
+      "description": "Draft a five-by-five quilt block from a public quarter-turn recipe. Returns the rows of a square-pattern/1 file.",
+      "tags": [
+        "quilt-block",
+        "pattern",
+        "geometry"
+      ],
+      "sample_queries": [
+        "Draft wheel 1.",
+        "Draft wheel 4."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.openai.com/v1",
+    "mock": false,
+    "byok_router": "https://api.openai.com/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "No downstream peers."
+  },
+  "agent_mcp": {
+    "protocol": "pieceparcel-agent-mcp/v1",
+    "network": "selvedge",
+    "front_man": "wheel",
+    "available": false,
+    "reason": "Static files. Read the HOCON network with a compatible browser runner."
+  },
+  "theme": {
+    "primary": "#15493d"
+  },
+  "linking": {
+    "protocol": "pieceparcel-link/v1",
+    "exports": [
+      {
+        "network": "selvedge",
+        "front_man": "wheel",
+        "aliases": [
+          "selvedge",
+          "wheel"
+        ],
+        "url": "selvedge"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": false,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  }
+}

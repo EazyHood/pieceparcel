@@ -1,0 +1,18 @@
+{
+  "protocol": "pieceparcel-link/v1",
+  "exports": [
+    {
+      "network": "pieceparcel",
+      "front_man": "shuttle",
+      "aliases": [
+        "pieceparcel",
+        "shuttle"
+      ],
+      "url": "pieceparcel"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

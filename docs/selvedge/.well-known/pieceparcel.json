@@ -1,0 +1,18 @@
+{
+  "protocol": "pieceparcel-link/v1",
+  "exports": [
+    {
+      "network": "selvedge",
+      "front_man": "wheel",
+      "aliases": [
+        "selvedge",
+        "wheel"
+      ],
+      "url": "selvedge"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

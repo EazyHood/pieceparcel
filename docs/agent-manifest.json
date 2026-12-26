@@ -1,0 +1,107 @@
+{
+  "brand": "PieceParcel · Shuttle",
+  "networks": [
+    {
+      "name": "pieceparcel",
+      "front_man": "shuttle",
+      "hocon": "./pieceparcel.network.json",
+      "description": "Find the limiting fabric, trace a square to its bag and preview a change before you save it.",
+      "tags": [
+        "agentified-website",
+        "quilt-kits",
+        "cutting",
+        "community-workshops",
+        "es",
+        "en"
+      ],
+      "sample_queries": [
+        "Why are we one bag short?",
+        "How many kits without F3?",
+        "Use Halo for this batch.",
+        "Which squares from F1 go in bag 3?",
+        "Ask Selvedge for wheel 2.",
+        "Order fabric from a shop."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.openai.com/v1",
+    "mock": false,
+    "byok_router": "https://api.openai.com/v1",
+    "browser_default": {
+      "base_url": "browser://pieceparcel",
+      "model_name": "weft-1",
+      "adapter": "./network/local.js",
+      "description": "Embedded intent model with constrained tool selection. No key, no network inference. The HTTPS route is for compatible clients and optional keys."
+    }
+  },
+  "allowed_peers": [
+    "https://raw.githubusercontent.com"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Only the exact published Selvedge network. Read-only with single-use consent."
+  },
+  "agent_mcp": {
+    "protocol": "pieceparcel-agent-mcp/v1",
+    "network": "pieceparcel",
+    "front_man": "shuttle",
+    "available": false,
+    "reason": "Static files. Read the HOCON network with a compatible browser runner."
+  },
+  "theme": {
+    "primary": "#15493d"
+  },
+  "linking": {
+    "protocol": "pieceparcel-link/v1",
+    "exports": [
+      {
+        "network": "pieceparcel",
+        "front_man": "shuttle",
+        "aliases": [
+          "pieceparcel",
+          "shuttle"
+        ],
+        "url": "pieceparcel"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "effects": {
+      "read": [
+        "measure",
+        "inspect",
+        "explore",
+        "locate",
+        "preview"
+      ],
+      "irreversible": [
+        "apply"
+      ]
+    },
+    "agentTools": [
+      "measure",
+      "inspect",
+      "explore",
+      "locate",
+      "preview",
+      "apply"
+    ]
+  }
+}

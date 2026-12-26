@@ -1,0 +1,10 @@
+LEEME.md
+node_modules/
+*.log
+.cache/
+coverage/
+artifacts/
+.env
+.env.*
+*.local
+*.tmp

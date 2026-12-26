@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f9f6ed">
+  <meta name="description" content="Turn measured fabric remnants into complete quilt block kits. Check the cuts, label every bag and pass on an independently verifiable plan. English and Spanish.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://api.openai.com https://openrouter.ai http://127.0.0.1:11434 http://localhost:11434 http://127.0.0.1:5486; object-src 'none'; frame-src 'self'; base-uri 'self'; form-action 'none'; worker-src 'self'">
+  <meta name="referrer" content="no-referrer">
+  <title>PieceParcel · A cutting table for quilt kits</title>
+  <link rel="icon" href="./art/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="./art/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./art/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./art/table.webp" as="image" fetchpriority="high">
+  <link rel="stylesheet" href="./table.css">
+  <link rel="stylesheet" href="./sheets.css">
+  <link rel="stylesheet" href="./chat.css">
+  <link rel="stylesheet" href="./print.css" media="print">
+</head>
+<body>
+  <a class="skip" href="#work" id="skip">Skip to the table</a>
+  <header id="top"></header>
+  <div id="warning"></div>
+  <main id="work" tabindex="-1">
+    <div id="station"></div>
+    <aside aria-label="Table assistant" id="assistant"></aside>
+  </main>
+  <footer id="footer"></footer>
+  <div id="printout"></div>
+  <dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
+  <dialog id="provider" aria-labelledby="providerTitle"></dialog>
+  <dialog id="permission" aria-labelledby="permissionTitle"></dialog>
+  <div role="status" aria-atomic="true" id="toast"></div>
+  <noscript>PieceParcel calculates cuts in the browser. Enable JavaScript to start. Activa JavaScript para calcular los cortes.</noscript>
+  <script type="module" src="./table.js"></script>
+</body>
+</html>

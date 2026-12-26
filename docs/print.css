@@ -1,0 +1,19 @@
+@page{size:auto;margin:12mm}
+html,body,body.printing{margin:0!important;padding:0!important;background:white;color:black;width:100%;height:auto}
+body.printing> :not(#printout),#printNav,#toast{display:none!important}
+#printout,.shelf{display:block;overflow:visible;margin:0;padding:0}
+.paperPage{margin:0 auto;border:0;box-shadow:none;padding:0;width:min(100%,700px);min-height:0;height:auto;zoom:1!important;break-after:page;break-inside:avoid-page}
+.paperPage:last-child{break-after:auto}
+.paperPage .paperBody{flex:none}
+.paperPage>footer{margin-top:5px}
+.paperPage .map{max-height:321px}
+.paperPage .paperBody{gap:7px}
+.paperPage .bagGrid{height:365px}
+.paperPage p,.paperPage li{font-size:14px}
+.paperPage .pKeep{font-size:12px}
+.paperPage .pAlloc{font-size:13px}
+.paperPage .paperLabel{padding:15px}
+.paperPage .paperLabel span{font-size:14px}
+.paperPage h2 small{font-size:17px}
+.paperPage .map text{font-weight:600}
+body:not(.printing) #assistant,body:not(.printing) #top,body:not(.printing) button:not(.patch){display:none!important}

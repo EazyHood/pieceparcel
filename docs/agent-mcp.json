@@ -1,0 +1,7 @@
+{
+  "protocol": "pieceparcel-agent-mcp/v1",
+  "network": "pieceparcel",
+  "front_man": "shuttle",
+  "available": false,
+  "reason": "Static files. Read the HOCON network with a compatible browser runner."
+}

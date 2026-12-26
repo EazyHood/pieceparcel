@@ -1,0 +1,26 @@
+{
+  "name": "pieceparcel",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A browser cutting table for volunteer quilt kits. Open Agentic Web network and an independent packing checker.",
+  "author": "EazyHood",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.16"
+  },
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "offline": "node tools/offline.mjs",
+    "test": "node --test --test-concurrency=1 test/*.test.mjs",
+    "check": "node tools/check.mjs",
+    "train": "node tools/train.mjs",
+    "verify": "node tools/verify.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/dm-sans": "6.0.0",
+    "@fontsource-variable/fraunces": "6.0.0",
+    "@fontsource/ibm-plex-mono": "6.0.0",
+    "@napi-rs/canvas": "1.1.1"
+  }
+}
