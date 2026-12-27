@@ -36,9 +36,11 @@ export function workshopActions(desk){
     execute:a=>guard(()=>explore(b.sheet,v.u,a))
   },{
     name:'locate',effect:'read',
-    description:'Trace a square from a bag slot to the cutting coordinates, read the bag contents, find the yield and cutting instructions for one remnant, or list leftovers. For one fabric at a different square size use topic fabric with fabric and cut. No physical check-off.',
+    description:'Trace a square from a bag slot to the cutting coordinates, read the bag contents, find the yield and cutting instructions for one remnant, or list leftovers. For offcuts, F3 R2 is fabric F3 with part 2. G1 F2 is group 1 with destination fabric F2. Omit the group for a current fabric. Use topic fabric with fabric and cut for a new cut size. No physical check-off.',
     inputSchema:schema({topic:choose('Trace one kind of item.',['square','bag','fabric','cut','offcuts']),
-      fabric:f.fabric,cut:f.cut,bag:int('One-based bag number. Defaults to 1.',24),slot:text('One grid cell such as C3. Letter is row.',2)},['topic']),
+      fabric:text('Current F code, or destination F code with group for offcuts.',3),
+      group:int('Offcut destination group only. Omit part.',3),part:int('Offcut part of the current fabric only. Omit group.',3),
+      cut:f.cut,bag:int('One-based bag number. Defaults to 1.',24),slot:text('One grid cell such as C3. Letter is row.',2)},['topic']),
     execute:a=>guard(()=>locate(b.sheet,v.u,a))
   },{
     name:'preview',effect:'read',

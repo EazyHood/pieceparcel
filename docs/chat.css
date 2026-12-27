@@ -39,7 +39,15 @@
 .route ul{margin:6px 0 0;padding:0;list-style:none}
 .route li{font:500 12px var(--mono);justify-content:space-between;gap:12px;padding:6px 0;border-top:var(--rule)}
 .route small{font:500 12px var(--sans);color:var(--muted)}
-.modelPane{max-height:min(92dvh,910px);display:flex;flex-direction:column}
+#provider{border:var(--rule);border-radius:12px;background:var(--light);scroll-margin-block:16px;min-width:0}
+#provider .dialogBody{overflow:visible}
+#provider .dialogHead h2{font-size:26px}
+#modelToggle[aria-expanded="true"]{background:var(--mint);color:var(--green)}
+#provider .dialogFoot{flex-wrap:wrap}
+#provider .dialogHead,#provider .dialogFoot{padding:12px 17px}
+#provider .dialogBody{padding:15px 17px}
+#provider .dialogFoot button{padding:11px 14px}
+@media(max-width:420px){#provider .dialogFoot button{padding:11px 9px}#provider .dialogHead h2{font-size:22px}#provider .dialogBody,#provider .dialogFoot{padding:12px}}
 .modelFields,.localInfo,.modelFields label{display:grid;gap:10px;align-items:start;min-width:0}
 .modelFields{grid-template-columns:minmax(0,1fr)}
 .localInfo{background:var(--mint);border-radius:10px;padding:14px 18px}
@@ -48,7 +56,9 @@
 .modelFields label{font-weight:600;gap:5px}
 .modelFields input,.modelFields select{font-weight:500;width:100%;min-width:0;border:1px solid #bdc6bd;border-radius:7px;padding:10px;background:#fffef9;font-size:16px}
 .providerUrl{font:500 13px var(--mono);color:var(--muted);margin-top:-5px}
-#modelError{color:var(--spice)}
+#modelError{color:var(--spice);font-weight:600}
+#saveProvider:disabled{opacity:1;background:#697b72;color:white}
+#provider .providerUrl{overflow-wrap:anywhere}
 #provider form{display:contents}
 @media(max-width:1230px){.headTools .jumpAssistant span{display:none}#suggest button{font-size:12.5px}}
 @media(max-width:740px){.headTools .jumpAssistant{display:none}}

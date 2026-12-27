@@ -3,54 +3,86 @@ import { $, tr as t, lang, esc, ico, names, mini, inksFor, errorLabel } from '..
 
 const opt=(id,name,value)=>`<option value="${id}" ${id===value?'selected':''}>${esc(name)}</option>`;
 const localProvider=()=>['127.0.0.1','localhost','[::1]'].includes(location.hostname);
+function closeSettings(restore=true){
+  const entry=$('#provider');
+  if(!entry||entry.hidden)return;
+  const key=$('#providerKey');if(key)key.value='';
+  entry.hidden=true;entry.onkeydown=null;entry.replaceChildren();
+  $('#chatContent').hidden=false;
+  $('#modelToggle').setAttribute('aria-expanded','false');
+  if(restore)$('#modelToggle').focus();
+}
 function settings(profile,set){
   const d=$('#provider');
-  if(d.open||$('dialog[open]'))return;
+  if($('dialog[open]'))return;
+  if(!d.hidden){closeSettings();return}
   const id=profile.id==='weft'?'openai':profile.id;
   const providers=Object.entries(endpoints).filter(([k])=>k!=='ollama'||localProvider());
-  d.innerHTML=`<div class="modelPane"><div class="dialogHead"><h2 id="providerTitle">${t('AI model settings','Modelo de IA')}</h2>
+  d.innerHTML=`<div class="modelPane"><form autocomplete="off" id="modelChoice"><div class="dialogHead"><h2 id="providerTitle">${t('AI model settings','Modelo de IA')}</h2>
     <button type="button" id="hideProvider" class="iconBtn" aria-label="${t('Close settings','Cerrar ajustes')}">${ico('x')}</button></div>
     <div class="dialogBody">
     <section class="localInfo"><strong>Weft · ${t('On this device','En este equipo')}</strong>
     <p>${t('An included English and Spanish classifier handles short workshop questions with local tools. No key, account or external model needed.','El clasificador incluido responde preguntas breves del taller en español e inglés con herramientas locales. No requiere clave, cuenta ni modelo externo.')}</p>
-    ${profile.id!=='weft'?`<button id="forget" class="soft">${t('Clear key and use Weft','Olvidar clave y usar Weft')}</button>`:''}</section>
+    ${profile.id!=='weft'?`<button type="button" id="forget" class="soft">${t('Clear key and use Weft','Olvidar clave y usar Weft')}</button>`:''}</section>
     <div class="modelFields">
     <h3>${t('Other providers','Otros proveedores')}</h3>
-    <p>${t('Optional. The selected provider will receive new messages, agent instructions and tool results, including dimensions. It may charge you. Avoid personal data. Switching clears this chat.','Opcional. El proveedor recibe los mensajes nuevos, instrucciones y resultados de herramientas, incluidas medidas. Puede generar cargos. Evita datos personales. Al cambiar se borra esta conversación.')}</p>
+    <p>${t('Optional. This provider receives your prompt, earlier context from this conversation, instructions and tool results, including measurements. Charges may apply. Avoid personal data. Switching clears the local chat only.','Opcional. Este proveedor recibe tu pregunta, contexto anterior de esta conversación, instrucciones y resultados, incluidas las medidas. Puede generar cargos. Evita datos personales. El cambio borra el chat solo en este equipo.')}</p>
     <label>${t('Provider','Proveedor')}<select id="engineId">${providers.map(([k,v])=>opt(k,v.name,id)).join('')}</select></label>
     <div class="providerUrl"></div>
-    <label>${t('Model ID','Nombre del modelo')}<input autocomplete="off" autocorrect="off" spellcheck="false" id="engineModel" maxlength="121"></label>
-    <label id="keySlot">${t('API key','Clave de API')}<input id="providerKey" data-agent-check="key" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="${t('For this tab only','Solo para esta pestaña')}" maxlength="512"></label>
+    <label>${t('Model ID','Nombre del modelo')}<input autocomplete="off" autocorrect="off" spellcheck="false" id="engineModel" required maxlength="121"></label>
+    <label id="keySlot">${t('API key','Clave de API')}<input id="providerKey" aria-describedby="providerNote modelError" data-agent-check="key" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="${t('For this tab only','Solo para esta pestaña')}" maxlength="512"></label>
     <p class="subtle" id="providerNote"></p>
     <p role="alert" id="modelError" hidden></p>
     </div></div>
     <div class="dialogFoot"><button type="button" class="quiet" id="keepProvider">${t('Cancel','Cancelar')}</button>
-    <button class="primary" type="button" id="saveProvider" data-agent-check="key-save">${t('Use provider','Usar proveedor')}</button></div></div>`;
+    <button class="primary" type="submit" id="saveProvider" data-agent-check="key-save" disabled></button></div></form></div>`;
   const provider=$('#engineId'),model=$('#engineModel'),key=$('#providerKey'),error=$('#modelError');
+  const save=$('#saveProvider'),form=$('#modelChoice');
+  const refresh=()=>{
+    save.disabled=!model.value.trim()||(!key.disabled&&!key.value.trim());
+    error.hidden=true;key.removeAttribute('aria-invalid');
+  };
+  let selected=null;
   const select=()=>{
-    key.value='';error.hidden=true;
     const k=provider.value,info=endpoints[k];
+    // Re-selecting the same option must preserve a custom model and the pending key.
+    // A different destination always starts empty, including when switching back.
+    if(k===selected)return;
+    selected=k;key.value='';error.hidden=true;
     $('.providerUrl',d).textContent=k==='ollama'?new URL('/api/chat',info.url).href:info.url;
     model.value=profile.id===k?profile.modelOverride:info.model;
-    $('#keySlot').hidden=k==='ollama';
+    $('#keySlot').hidden=key.disabled=k==='ollama';key.required=!key.disabled;
+    const start=k==='openrouter'?'sk-or-':'sk-';
+    save.textContent=t('Use ','Usar ')+info.name;
+    key.placeholder=start+'…';refresh();
     $('#providerNote').textContent=k==='ollama'?
       t('This option sends only your current question to Ollama on this computer to classify. Weft extracts numbers and calls the tools. Requires local access and a model with structured output.','Esta opción solo envía tu pregunta actual a Ollama en este equipo para clasificarla. Weft extrae números y llama a las herramientas. Requiere acceso local y un modelo con salida estructurada.'):
-      t('Only for the selected provider. Held in memory until reload, removal or closing this tab.','Solo para el proveedor elegido. En memoria hasta recargar, borrar la clave o cerrar la pestaña.');
+      t('Enter an API key for ','Usa una clave de API de ')+info.name+' ('+start+'…). '+
+      t('Cleared on reload, removal or tab close.','Se olvida al recargar, quitarla o cerrar la pestaña.');
   };
   select();provider.onchange=select;
-  $('#hideProvider').onclick=$('#keepProvider').onclick=()=>d.close();
-  d.onclose=()=>{key.value='';d.replaceChildren();};
-  $('#saveProvider').onclick=()=>{
+  model.oninput=key.oninput=refresh;
+  $('#hideProvider').onclick=$('#keepProvider').onclick=()=>closeSettings();
+  d.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();closeSettings()}};
+  form.onsubmit=e=>{
+    e.preventDefault();
+    if(d.hidden)return;
+    if(selected!==provider.value){select();return}
+    if(save.disabled)return;
     try{
       const next=profileSettings(provider.value,model.value.trim(),key.value.trim(),location.href);
-      key.value='';d.close();set(next);
+      closeSettings(false);set(next);
     }catch{
-      error.textContent=t('Choose a tool-capable model ID and enter a valid key. A local server uses no key.','Usa el nombre de un modelo con herramientas y una clave válida. El servidor local no usa clave.');
+      error.textContent=key.disabled?t('Check the model name.','Revisa el nombre del modelo.'):
+        t('Check the model ID and the key for ','Revisa el modelo y la clave de ')+endpoints[provider.value].name+'. '+t('Nothing was sent.','No se envió nada.');
+      if(!key.disabled)key.setAttribute('aria-invalid','true');
       error.hidden=false;error.scrollIntoView({block:'nearest'});
     }
   };
-  if($('#forget'))$('#forget').onclick=()=>{d.close();set({id:'weft'});};
-  d.showModal();$('#hideProvider').focus({preventScroll:true});
+  if($('#forget'))$('#forget').onclick=()=>{closeSettings(false);set({id:'weft'});};
+  $('#chatContent').hidden=true;d.hidden=false;
+  $('#modelToggle').setAttribute('aria-expanded','true');
+  d.scrollIntoView({block:'start'});provider.focus({preventScroll:true});
 }
 const traceList=events=>{
   const lines=events.filter(e=>e.kind!=='model_call'&&!(e.kind==='tool'&&['orbit_writer','steward','cutting_desk'].includes(e.name)));
@@ -70,7 +102,7 @@ function reply(entry,b){
     ${stale?`<small class="changed">${t('Earlier worksheet','Hoja anterior')}</small>`:''}
     ${saved?`<small class="changeCode">${ico('check',13)} ${esc(saved.batch)} · ${saved.storage==='tab'?t('Tab only','Solo pestaña'):t('Saved in this browser','Guardado en este navegador')}</small>`:''}
     ${!stale&&recommended&&!b.sheet.locked?`<button type="button" class="soft altPreview" data-draft="${esc(recommended)}">${t('Review ','Revisar ')}${names(recommended)} ${ico('arrow',15)}</button>`:''}
-    ${wheel?' <a href="./selvedge/" class="peerLink" target="_blank" rel="noopener">Selvedge ↗</a>':''}
+    ${wheel?' <a href="./selvedge/" class="peerLink">Selvedge →</a>':''}
     ${traceList(events)}</article>`;
 }
 export function starters(b,v){
@@ -118,12 +150,31 @@ export function mount(hooks){
     }
   };
   const focus=()=>{
-    root.scrollIntoView({block:'nearest'});
-    $('#question').focus({preventScroll:true});
+    const field=$('#provider')?.hidden?$('#question'):$('#engineId');
+    if(field){field.scrollIntoView({block:'nearest'});field.focus({preventScroll:true})}
   };
   function options(){
     shortcuts=starters(b,v);
     $('#suggest').innerHTML=shortcuts.map(([name,q],i)=>`<button type="button" data-choice="${i}" title="${esc(q)}" ${busy?'disabled':''}>${esc(name)}${i===2?ico('compass',15):''}</button>`).join('');
+  }
+  // Keep a short reply in sight on rotation or zoom. Scrolling up to read
+  // an earlier answer opts out until the reader returns to the end.
+  let follow=true, reflow;
+  function track(log){
+    reflow?.disconnect();
+    follow=true;
+    if(typeof ResizeObserver!=='function')return;
+    let width=0,height=0;
+    log.addEventListener('scroll',()=>{
+      if(log.clientWidth===width&&log.clientHeight===height)
+        follow=log.scrollHeight-log.scrollTop-height<=3;
+    },{passive:true});
+    reflow=new ResizeObserver(()=>{
+      if(!log.clientHeight||!log.isConnected)return;
+      width=log.clientWidth;height=log.clientHeight;
+      if(follow)log.scrollTop=log.scrollHeight;
+    });
+    reflow.observe(log);
   }
   function sync(){
     const htmlLang=lang();
@@ -134,13 +185,15 @@ export function mount(hooks){
       root.innerHTML=`<div class="chatHead">
         <div>${ico('spool',19)}<h2>${t('Ask Shuttle','Pregúntale a Shuttle')}</h2></div>
         <div><button type="button" id="clearChat" aria-label="${t('Clear chat','Borrar chat')}" title="${t('Clear chat','Borrar chat')}">${ico('undo',15)}</button>
-        <button type="button" id="modelToggle" aria-controls="provider" aria-label="${t('AI model settings','Ajustes del modelo de IA')}" title="${t('AI model settings','Ajustes del modelo de IA')}"><span id="mode"></span>${ico('tune',17)}</button></div></div>
-        <div id="answers" role="log" aria-live="polite" aria-relevant="additions"></div>
+        <button type="button" id="modelToggle" aria-controls="provider" aria-expanded="false" aria-label="${t('AI model settings','Ajustes del modelo de IA')}" title="${t('AI model settings','Ajustes del modelo de IA')}"><span id="mode"></span>${ico('tune',17)}</button></div></div>
+        <section id="provider" aria-labelledby="providerTitle" hidden></section>
+        <div id="chatContent"><div id="answers" role="log" aria-live="polite" aria-relevant="additions"></div>
         <div class="askLine"><textarea id="question" data-agent-check="input" rows="1" spellcheck="true" maxlength="600"
           aria-label="${t('Ask about your quilt kits','Pregunta por tus kits')}" placeholder="${t('Ask about a cut, a bag or a shortage…','Pregunta por un corte, una bolsa o lo que falta…')}"></textarea>
           <button type="button" id="send" data-agent-check="send" title="${t('Send question','Enviar pregunta')}" aria-label="${t('Send question','Enviar pregunta')}">${ico('send',20)}</button></div>
         <div class="callProgress"><div id="waitLine" role="status"></div>
-          <span id="timer" aria-hidden="true"></span><button type="button" id="stopCall" hidden>${t('Stop','Detener')}</button></div><div id="suggest"></div>`;
+          <span id="timer" aria-hidden="true"></span><button type="button" id="stopCall" hidden>${t('Stop','Detener')}</button></div><div id="suggest"></div></div>`;
+      track($('#answers'));
       const input=$('#question');input.value=message;
       input.oninput=()=>{input.style.height='auto';input.style.height=Math.min(116,Math.max(42,input.scrollHeight))+'px';};
       input.onkeydown=e=>{
@@ -150,33 +203,46 @@ export function mount(hooks){
       $('#send').onclick=()=>send(input.value);
       $('#stopCall').onclick=stop;
       $('#modelToggle').onclick=()=>settings(profile,set);
-      $('#clearChat').onclick=()=>set(profile);
+      $('#clearChat').onclick=()=>set({id:'weft'});
       lastVersion=null;
     }
     if(b.version!==lastVersion){
       lastVersion=b.version;
-      $('#answers').innerHTML=dialogs.map(d=>reply(d,b)).join('');
+      const log=$('#answers');
+      log.innerHTML=dialogs.map(d=>reply(d,b)).join('');
+      if(follow)log.scrollTop=log.scrollHeight;
     }
     const remote=profile.id!=='weft';
     $('#mode').textContent=remote?endpoints[profile.id].name:t('On device','Local');
     $('#mode').classList.toggle('cloud',remote);
     $('#waitLine').textContent=busy?t('Checking the table…','Revisando la mesa…'):remote?
-      t('Sent to ','Se enviará a ')+endpoints[profile.id].name+' · '+profile.modelOverride:'';
+      t('Next message to ','Próximo mensaje para ')+endpoints[profile.id].name+' · '+profile.modelOverride:'';
     $('#stopCall').hidden=!busy;$('#stopCall').disabled=!!waiting?.stopped;
     if(busy)renderStatus();else $('#timer').textContent='';
-    $('#clearChat').hidden=!dialogs.length;$('#clearChat').disabled=busy;
+    const clear=$('#clearChat');
+    clear.hidden=!dialogs.length&&!remote;clear.disabled=busy;
+    clear.title=remote?t('Clear local chat and key. Return to Weft.','Borrar chat local y clave. Volver a Weft.'):t('Clear local chat','Borrar chat local');
+    clear.setAttribute('aria-label',clear.title);
     $('#send').disabled=busy;$('#modelToggle').disabled=busy;
     root.setAttribute('aria-busy',String(busy));options();
   }
   const invalidate=()=>{session=null;epoch++;};
-  function set(next){
-    invalidate();profile=next;dialogs=[];shown='';$('#question').value='';sync();focus();
+  function set(next,restore=true){
+    closeSettings(false);invalidate();profile=next;dialogs=[];lastVersion=null;
+    const field=$('#question');
+    if(field){field.value='';field.oninput();}
+    sync();if(restore)focus();
+  }
+  function reset(){
+    if(waiting&&$('#stopCall'))stop();
+    set({id:'weft'},false);
   }
   function append(entry){
     dialogs.push(entry);if(dialogs.length>12)dialogs.shift();
     const log=$('#answers');
     log.insertAdjacentHTML('beforeend',reply(entry,b));
     if(log.children.length>12)log.firstElementChild.remove();
+    follow=true;
     log.scrollTop=log.scrollHeight;
     log.lastElementChild.scrollIntoView({block:'nearest'});
   }
@@ -185,7 +251,7 @@ export function mount(hooks){
     const id=epoch,unit=v.u,before=b.version;
     const hasDraft=()=>!!$('#station input[data-dirty]');
     const hasEdits=hasDraft();
-    if(busy||!q||!await flush())return;
+    if(busy||!q||!$('#provider').hidden||!await flush())return;
     if(id!==epoch||unit!==v.u||(!hasEdits&&before!==b.version)||hasDraft()){
       hooks.notify(errorLabel({code:'stale'}));return;
     }
@@ -231,7 +297,10 @@ export function mount(hooks){
     if(choice!=null)send(shortcuts[+choice][1]);
     if(key)send(t('Use ','Usa ')+names(key));
   });
-  window.addEventListener('pagehide',()=>{stop();invalidate();profile={id:'weft'};dialogs=[];shown='';root.replaceChildren();});
+  window.addEventListener('pagehide',()=>{
+    stop();invalidate();profile={id:'weft'};dialogs=[];shown='';
+    reflow?.disconnect();closeSettings(false);root.replaceChildren();
+  });
   window.addEventListener('pageshow',e=>{if(e.persisted)sync();});
-  return {sync,focus};
+  return {sync,focus,reset};
 }

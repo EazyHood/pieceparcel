@@ -76,7 +76,11 @@ function go(tab,focus=true) {
   render();
   if(focus){$('#work').focus({preventScroll:true});scrollTo({top:0,behavior:'instant'});}
 }
+function clearNotice(){
+  clearTimeout(displayTimer);$('#toast').textContent='';
+}
 function setLanguage(){
+  clearNotice();
   language(t('es','en'));remember('lang',lang());
   const u=new URL(location.href);u.searchParams.set('lang',lang());history.replaceState(null,'',u);render();
 }
@@ -84,6 +88,7 @@ window.addEventListener('popstate',()=>{go(location.hash.slice(1)||'design',fals
 b.on(reason=>{
   if(document.body.classList.contains('printing'))$('#closePaper')?.click();
   v.picked=-1;
+  if(['sample','load','blank','reuse','replaceStock','other','damaged'].includes(reason))bot?.reset();
   if(['sample','load','blank','reuse'].includes(reason)){v.bag=1;v.tab='design';history.replaceState(null,'','#design');}
   render();
   if(reason==='other')notify(t('Batch updated in another tab.','Lote actualizado en otra pestaña.'));
@@ -132,7 +137,7 @@ function selectBag(delta){
 const ops={
   design:k=>k?commit({type:'design',value:k}):go('design'),cut:()=>go('cut'),pack:()=>go('pack'),
   source:id=>{v.focusSheet=id;go('cut');},
-  language:setLanguage,unit:u=>{v.u=u;remember('unit',u);render();},
+  language:setLanguage,unit:u=>{clearNotice();v.u=u;remember('unit',u);render();},
   less:()=>commit({type:'goal',value:b.sheet.goal-1}),more:()=>commit({type:'goal',value:b.sheet.goal+1}),
   undo:()=>commit({type:'undo'}),redo:()=>commit({type:'redo'}),memory:()=>b.useMemory(),
   piece:k=>selectPiece(+k),unpick:()=>{const k=v.picked;selectPiece(k);$('.patch[tabindex="0"]')?.focus({preventScroll:true});},

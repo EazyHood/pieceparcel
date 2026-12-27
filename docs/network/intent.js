@@ -34,7 +34,8 @@ export function interpret(raw,model,hist={}){
   const supported=model.labels.includes(hist.label)&&hist.label!=='wheel';
   const guess=supported?{...baseline,name:hist.label,uncertain:false}:baseline;
   const fabric=s.match(/\bf\d{1,3}\b/)?.[0]?.toUpperCase();
-  const slotId=s.match(/\b[a-g]\d\b/)?.[0]?.toUpperCase();
+  const explicitSlot=s.match(/\b(?:slot|cell|position|casilla|posicion)\s+([a-g]\d)\b/)?.[1]?.toUpperCase();
+  const slotId=explicitSlot||s.match(/\b[a-g]\d\b/)?.[0]?.toUpperCase();
   // F is a legal grid row as well as the prefix for remnant IDs.
   const slot=slotId&&(!slotId.startsWith('F')||/\b(slot|cell|position|casilla|posicion|fila|row)\b/.test(s))?slotId:'';
   const candidates=patterns.filter(words=>words.some(w=>has(s,w)));
@@ -65,6 +66,27 @@ export function interpret(raw,model,hist={}){
   const ask=(en,es,carry=true)=>answer({}, {save:false,question:t(en,es),pending:carry?raw:''});
   const save=editVerb.test(s)&&!hypothetical.test(s)&&!s.includes('?')&&!s.includes('¿');
   let intent=guess.name, anchor=true;
+  // G1 can name a grid square. A destination pairs the group with F or names the group explicitly.
+  const groups=Array.from(s.matchAll(/\b(?:g|grupo\s*|group\s*)[ -]?(\d+)\b/g));
+  const parts=Array.from(s.matchAll(/\b(?:r|parte\s+|part\s+)[ -]?(\d+)\b/g));
+  const leftovers=/\b(?:sobrantes?|retazos?|offcuts?|scraps?|leftovers?|destino|destination|label|etiqueta|reutilizar|reuse)\b/.test(s);
+  const labelPair=/\b(?:g[ -]?\d+\s*[·.:/-]?\s*f\d+|f\d+\s*[·.:/-]?\s*r[ -]?\d+)\b/.test(s);
+  const namedGroup=/\b(?:grupo|group)\s*\d+\b/.test(s);
+  const mixedSource=groups.length&&fabric&&/\b(?:from|source|original|old|de|del|desde|origen)\s+(?:(?:the |la |el )?(?:fabric |tela |retal |remnant |pieza ))?f\d+\b/.test(s);
+  const tagged=labelPair||namedGroup||parts.length&&fabric||leftovers&&(parts.length||groups.length);
+  if(tagged&&!writing.test(s)){
+    const group=groups[0]?.[1],part=parts[0]?.[1];
+    const clarify=()=>ask('Give one source like F3 R2 or one destination like G1 F2. Ask about a bag separately.','Indica un origen como F3 R2 o un destino como G1 F2. Pregunta por la bolsa aparte.',false);
+    if(explicitSlot&&!part&&!namedGroup&&!leftovers&&!editVerb.test(s)){
+      intent='square';
+      return answer({topic:'square',slot:explicitSlot,bag:Number(bagId||1)},{save:false});
+    }
+    intent='offcuts';
+    if(groups.length+parts.length!==1||new Set(s.match(/\bf\d+\b/g)||[]).size>1||part&&!fabric||
+       editVerb.test(s)||bagId||ordinals||explicitSlot||mixedSource||!/^[1-3]$/.test(group??part)||
+       (fabric&&!/^F(?:[1-9]|[1-8]\d|9[0-6])$/.test(fabric)))return clarify();
+    return answer({topic:'offcuts',...(fabric?{fabric}:{}),...(group?{group:Number(group)}:{part:Number(part)})},{save:false});
+  }
   const traceSlot=!!slot||(middle.test(s)&&!/\d/.test(d.replace(/(?:bag|bolsa|kit)\s*\d+/g,'')))||/\b(center|centre|centro|central)\b/.test(s);
   if(writing.test(s)&&(!query.test(s)||/\b(marca|mark|order fabric|envia|escribe|compra por|lock|desbloquea)\b/.test(s))&&!/\b(order of|trim order|cut order|print is|which print|print family|strip order)\b/.test(s)) intent='limits';
   else if(/\b(selvedge|wheel|pinwheel|molino|molinillo|remolino|rueda|otra red|partner network|other network)\b/.test(s))intent='wheel';

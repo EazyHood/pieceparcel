@@ -184,7 +184,64 @@ test('cross-site action catalog is only a calculator for caller-supplied measure
 });
 
 const url=endpoints.openai.url+'/chat/completions';
-const marker='test-only-session-credential';
+test('bag coordinates, source remnants and group destinations stay distinct',async()=>{
+  const {engine,b,reviews,contacts}=await openDesk({approve:true});
+  await b.commit({type:'mask',value:['AAAAAAA','AAAAAAA',...Array(5).fill('CCCCCCC')]},b.version);
+  const start=b.version;
+  const g=await engine.ask('Where is slot G1?');
+  assert.match(g.message,/G1 → F5/);
+  for(const text of ['Is slot G1 F2?', '¿La casilla G1 es F2?', 'Is F2 in slot G1?', 'Where is position G1 for bag 1?']){
+    const out=await engine.ask(text);
+    assert.match(out.message,/G1 → F5/,text+' '+out.message);
+    assert(!out.saved);
+  }
+  for(const text of ['Is F3 R2 in bag 1?', '¿F3 R2 es de la bolsa 1?', 'G1 F2 in bag 2',
+    'Which offcut from F3 is in group 1?', '¿Qué sobrante de F3 está en el grupo 1?', 'What came from fabric F3 in group 1?']){
+    const request=interpret(text,model);
+    assert(request.question&&!request.save&&!request.pending,text);
+    const out=await engine.ask(text);
+    assert.match(out.message,/one source/,text);
+    assert(!out.saved);
+  }
+  assert.equal(start,b.version);assert(!reviews.length&&!contacts.length);
+});
+
+test('both ends of an offcut label lead to the same planned fabric without a write',async()=>{
+  const {engine,b,contacts,reviews}=await openDesk({approve:true});
+  await b.commit({type:'design',value:'halo'},b.version);
+  const before=b.version;
+  for(const q of ['Where does F3 R2 go?','¿Dónde queda F3 · R2?','¿De dónde sale G1 F2?', 'G1 · F2','Which offcut is F2 in group 1?']){
+    const out=await engine.ask(q);
+    assert(has(out,'website_locate'),q+' · '+out.message);
+    assert.match(out.message,/F3 · R2 → G1 · F2/,q);
+    assert.match(out.message,/21″ → 7″ ↓/,q);
+    assert.match(out.message,/IWL-FDV/);
+    assert.match(out.message,/Parcel Check/);
+    assert(!out.saved);
+  }
+  assert.match((await engine.ask('¿Qué sobrantes quedan de F3?')).message,/F3 · R1 → G1 · F1/);
+  assert.match((await engine.ask('Trace G1 F3')).message,/F4 · R1 \(whole\) → G1 · F3/);
+  assert.match((await engine.ask('G2 F2')).message,/No such offcut/);
+  for(const q of ['F3 R3','G1 F96'])assert.match((await engine.ask(q)).message,/No such offcut/);
+  for(const q of ['F3 R4','¿G3 F1 o G2 F1?', 'Quita G1 F2','F3 R1 or F4 R1','F3 R2 → G1 F2','Which offcuts in group 9?']){
+    const answer=interpret(q,model);assert.equal(answer.save,false,q);assert(answer.question,q);
+  }
+  const slot=interpret('Where is slot G1 of bag 1?',model);
+  assert.equal(slot.intent,'square');assert.equal(slot.args.slot,'G1');
+  assert.equal(before,b.version);assert(!reviews.length&&!contacts.length);
+  await b.commit({type:'undo'},b.version);
+  const changed=await engine.ask('Trace G1 F2');
+  assert(!changed.message.includes('IWL-FDV'));
+});
+
+const marker='sk-'+'test-only-session-credential';
+test('the two optional cloud routes reject swapped and unsupported API key forms',()=>{
+  const other='sk-or-'+'example-only';
+  for(const [id,key] of [['openai',other],['openrouter',marker],['openai','sk-ant-test-only'],['openai','unknown-profile-key']]){
+    assert.throws(()=>profileSettings(id,'model',key,base),/match provider/);
+  }
+  assert.equal(profileSettings('openrouter','sample/model',other,base).routerOverride,endpoints.openrouter.url);
+});
 const byok=()=>profileSettings('openai','gpt-4.1-mini',marker,base);
 // Protocol fixtures intercept traffic within the Node process. No live key,
 // provider call or claims about the wording of a deployed LLM.
@@ -404,7 +461,7 @@ test('all 30 starter questions go through the live decoder in the current langua
       for(const [tab,expected] of Object.entries({
         design:[/C3 B → A/,/F3.*0/,/Selvedge/],
         halo:[/04 · C3 → F2/,/F3.*0/,/Selvedge/],
-        cut:[/F3.*20.*(top left|arriba)/,/F3 R1.*F3 R2/,/0\/125/],
+        cut:[/F3.*20.*(top left|arriba)/,/F3 · R1 → G1 · F1.*F3 · R2 → G1 · F2/,/0\/125/],
         pack:[/04 · F5.*F2.*F3.*25/,/upright|arriba|vertical/i,/3½″.*¼″/],
         blank:[/usable rectangles|rectángulos útiles/,/14 × 7|width|ancho/,/Selvedge/]
       })){

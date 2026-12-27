@@ -1,5 +1,6 @@
 import { $,tr as t,language,lang,ico } from './ui.js';
 const art=new URL('../art/',import.meta.url).href;
+export const fabricURL=ink=>art+'f'+ink+'.webp';
 const peer=location.pathname.includes('/selvedge/');
 const base=peer?'../':'./';
 export const folder=base;

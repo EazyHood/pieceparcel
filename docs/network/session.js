@@ -22,6 +22,9 @@ export function profileSettings(id,model,key,origin){
   if(!endpoint||id==='ollama'&&!localHost(origin))throw Error('Invalid provider.');
   if(!/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,120}$/.test(model)||/mock|:online$|^sk-/i.test(model))throw Error('Invalid model.');
   if(id!=='ollama'&&(!key||key==='demo'||!/^[A-Za-z0-9_=+.:/-]+$/.test(key)||key.length>512||key.length<8))throw Error('Invalid key.');
+  // Accept only our supported API key forms. Never infer or change the destination from a key.
+  if(id==='openai'&&(!key.startsWith('sk-')||/^sk-(?:or|ant)-/i.test(key)))throw Error('Key does not match provider.');
+  if(id==='openrouter'&&!key.startsWith('sk-or-'))throw Error('Key does not match provider.');
   return {id,modelOverride:model,routerOverride:endpoint.url,byokKey:id==='ollama'?'ollama':key};
 }
 const validPeer=(base,m,entry)=>base===peerBase&&entry.name==='selvedge'&&entry.front_man==='wheel'&&

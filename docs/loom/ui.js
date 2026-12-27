@@ -1,3 +1,4 @@
+import { mismatchText } from './remnant-text.js';
 import { INKS } from './patterns.js';
 export const $=(q,root=document)=>root.querySelector(q);
 export const all=(q,root=document)=>Array.from(root.querySelectorAll(q));
@@ -59,6 +60,8 @@ export function swatch(ink,cl='') {
 export const mini = (mask,inks=[0,1,2])=>'<svg aria-hidden="true" viewBox="0 0 '+mask.length+' '+mask.length+'" class="mini" shape-rendering="crispEdges">'+mask.map((r,y)=>Array.from(r,(c,x)=>'<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+INKS[inks['ABC'.indexOf(c)]][0]+'"/>').join('')).join('')+'</svg>';
 export const inksFor=s=>Array.from('ABC',(r,i)=>s.stock.find(f=>f.role===r)?.ink??i);
 export function errorLabel(e){
+  if(e?.code==='csvUnit')return tr('Row ','Fila ')+e.detail+tr(' · Width and height must use the units in the header. Convert both to cm or use both inch columns.',' · El ancho y el alto deben usar la unidad del encabezado. Convierte ambos a cm o usa las dos columnas de pulgadas.');
+  if(e?.reason&&['csv','csvLine'].includes(e.code))return mismatchText(e,tr);
   const messages={
     format:['This worksheet is not in PieceParcel v1 format.','La hoja no tiene el formato PieceParcel v1.'],
     edge:['Use a positive edge up to 160 in or 406.4 cm.','Usa una medida mayor que cero, hasta 160 pulgadas o 406,4 cm.'],

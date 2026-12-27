@@ -83,5 +83,5 @@ await graph('docs/selvedge');
 run('tools/train.mjs','--check');
 run('tools/evaluate.mjs');
 run('tools/examples.mjs','--check');
-run('tools/verify.mjs','docs/examples/five-kits.json');
+run('tools/verify.mjs','docs/examples/five-kits.json','docs/examples/offcuts.csv');
 run('--test','--test-concurrency=1',...(await files('test')).filter(p=>p.endsWith('.test.mjs')));

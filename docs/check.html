@@ -13,10 +13,14 @@
   <link rel="preload" href="./art/fraunces.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./table.css">
   <link rel="stylesheet" href="./studio.css">
+  <link rel="stylesheet" href="./carry.css">
 </head>
 <body class="leaf check">
   <header id="top"></header>
   <main tabindex="-1" id="bench"><noscript>Use a browser with JavaScript to open this workshop tool.</noscript></main>
+  <section id="carry" hidden aria-labelledby="traceHeading"></section>
+  <div id="receiptLive" role="status" aria-atomic="true" aria-live="polite" class="traceVisuallyHidden"></div>
+  <div id="receiptLabels" aria-hidden="true"></div>
   <footer></footer>
   <script type="module" src="./check.js"></script>
 </body>

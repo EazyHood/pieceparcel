@@ -56,6 +56,8 @@ dialog::backdrop{background:#051c19a0;backdrop-filter:blur(3.4px)}
 .dialogHead .iconBtn{margin-right:-7px}.dialogFoot{justify-content:flex-end;border-top:var(--rule);border-bottom:0;padding-block:15px;flex-wrap:wrap}
 .dialogBody{display:flex;flex-direction:column;overflow:auto;padding:20px 24px;gap:16px;overscroll-behavior:contain}
 .dialogBody>*{flex:none;overflow-wrap:anywhere}.dialogBody>p{font-size:15px}.dialogBody>.subtle{font-size:13px}
+#dialogProblem{padding:11px 13px;border-radius:7px;background:#fdead6;color:#7d2b08;font-weight:625;scroll-margin:15px}
+#dialogProblem:focus-visible{outline:2px solid var(--spice);outline-offset:3px}
 .dialogBody pre{white-space:pre-wrap;font:500 13px var(--mono);max-height:200px;overflow:auto}
 .dialogBody .soft,.dialogBody .under{align-self:flex-start}
 .dialogFoot .danger{color:var(--spice);margin-right:auto}
@@ -130,6 +132,10 @@ body.printing{background:#dbded6}
 .witness>div{padding:3px 1px;border-bottom:1px solid #adbbb0}
 .paperPage .labels{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:6px}
 .paperLabel{border:1px dashed #42604e;padding:19px;display:flex;flex-direction:column;gap:10px;justify-content:center;min-height:222px}
+.paperPage .paperLot{display:inline-flex;gap:6px;font:550 13px var(--sans);align-items:baseline;white-space:nowrap}
+.paperPage .paperLot i{display:inline-block;width:128px;height:18px;border-bottom:1px solid currentColor}
+.paperLabel b{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.paperLabel b small{font:600 13px var(--sans);letter-spacing:0}
 .paperLabel b{font:600 27px var(--serif);letter-spacing:-.035em}.paperLabel span{font-size:15px}.paperLabel .checkBlank{font:500 15px var(--sans)}
 .requestPage td,.requestPage th{font-size:14px;line-height:1.15;padding:8px 4px}
 @media(max-width:420px){#printNav button{font-size:13px;padding:8px 9px}#printNav{font-size:12px}}

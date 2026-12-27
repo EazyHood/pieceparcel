@@ -1,7 +1,8 @@
 // Domain boundary shared by the editor and grounded tools. All text returned to a
 // model comes from enumerated roles, constrained IDs, lengths and measured counts.
 import { ROLES, ids, INKS, metrics, nextId, designId } from '../loom/patterns.js';
-import { change, plan, options } from '../loom/planner.js';
+import { origin,target } from '../loom/remnant-text.js';
+import { change, plan, options, destination } from '../loom/planner.js';
 import { measure, readLength, exact, SEAM, fail, integer, cutValue } from '../loom/units.js';
 import { cutKey, loadPattern } from '../loom/files.js';
 import { guideSteps, piecesByBag, sew } from '../loom/station.js';
@@ -147,10 +148,29 @@ export function explore(s,u,a){
 export function locate(s,u,a){
   const p=plan(s);
   if(a.topic==='offcuts'){
-    const groups=a.fabric?[sheet(p,a.fabric)]:p.sheets;
-    const rows=groups.flatMap(f=>f.path.scraps.map((r,i)=>f.id+' '+(f.take?'R'+(i+1):t('uncut','entero'))+' · '+exact(r.w,u)+' × '+exact(r.h,u)));
-    return result(join([t(`${rows.length} rectangles remain if the cuts are complete.`,`Quedan ${rows.length} rectángulos al terminar los cortes.`),
-      rows.slice(0,8).join('. '),rows.length>8?t('… Download the full list in Files.','… Descarga la lista completa en Archivos.'):'']),{rectangles:rows.length});
+    const validId=id=>typeof id==='string'&&/^F[1-9]\d?$/.test(id)&&Number(id.slice(1))<=96;
+    const number=x=>Number.isInteger(x)&&x>=1&&x<=3;
+    if(a.group!==undefined&&!number(a.group)||a.part!==undefined&&!number(a.part)||
+       a.fabric!==undefined&&!validId(a.fabric)||a.group!==undefined&&a.part!==undefined||
+       a.part!==undefined&&!a.fabric||a.bag!==undefined||a.slot!==undefined||a.cut!==undefined)
+      return refuse(t('Use one source such as F3 R2 or a destination such as G1 F2.','Indica un origen como F3 R2 o un destino como G1 F2.'));
+    if(a.fabric&&a.group===undefined)sheet(p,a.fabric);
+    const rows=p.offcuts.map((r,i)=>({...r,...destination(i)})).filter(r=>
+      a.group!==undefined?r.group===a.group&&(!a.fabric||r.id===a.fabric):
+      (!a.fabric||r.from===a.fabric)&&(a.part===undefined||r.part===a.part));
+    if(!rows.length&&(a.group!==undefined||a.part!==undefined))
+      return refuse(t('No such offcut on this plan. Check the group or source code.','Ese sobrante no figura en este plano. Revisa el grupo o el código de origen.'));
+    const details=rows.slice(0,8).map(r=>{
+      const size=exact(r.w,u)+' × '+exact(r.h,u);
+      const root=origin(r)+(r.uncut?t(' (whole)',' (entero)'):'');
+      return root+' → '+target(r)+' · '+r.role+' · '+inkTitle(r.ink)+' · '+size+
+        (rows.length<=3?t(' from top left ',' desde arriba a la izquierda ')+exact(r.x,u)+' → '+exact(r.y,u)+' ↓':'');
+    });
+    const state=p.done?t('All bags marked packed. Measure before reuse.','Bolsas marcadas como listas. Mide antes de reutilizar.'):
+      t('Planned only. Compare the packet and CSV in Parcel Check.','Sobrantes previstos. Compara el paquete y el CSV en Parcel Check.');
+    return result(join([p.code+' · '+rows.length+' '+(rows.length===1?t('rectangle.','rectángulo.'):t('rectangles.','rectángulos.')),
+      details.join('. '),rows.length>8?t('… Download all planned offcuts in Files.','… Descarga todos los sobrantes previstos en Archivos.'):'',state]),
+      {rectangles:rows.length,batch:p.code,allPacked:p.done,labels:rows.slice(0,8).map(r=>({source:r.from,part:r.part,group:r.group,id:r.id}))});
   }
   if(a.topic==='fabric'||a.topic==='cut'){
     const f=sheet(p,a.fabric);

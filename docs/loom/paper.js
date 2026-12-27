@@ -6,9 +6,10 @@ import { cutKey } from './files.js';
 import { ROLES } from './patterns.js';
 
 const chunks=(xs,n)=>Array.from({length:Math.ceil(xs.length/n)},(_,i)=>xs.slice(i*n,(i+1)*n));
+const lot=()=>`<span class="paperLot">${t('Physical lot','Lote físico')}<i aria-hidden="true"></i></span>`;
 function page(s,p,body,cls='',permit=false) {
   return `<article class="paperPage ${cls}">
-    <header><b>PieceParcel</b><span>${names(p.id)} · ${p.code}</span></header>
+    <header><b>PieceParcel</b>${lot()}<span>${names(p.id)} · ${t('Plan','Plano')} ${p.code}</span></header>
     ${!permit&&(!s.locked||s.sample)?'<div class="proofWarn">'+(s.sample?t('Example · Verify the actual material','Ejemplo · Verifica las telas reales'):t('Preview · Lock and check before cutting','Vista previa · Fija y verifica antes de cortar'))+'</div>':''}
     <div class="paperBody">${body}</div>
     <footer><b>${p.code}</b><span>${t('Use measurements, not diagram scale.','Usa las medidas escritas. Dibujo sin escala.')}</span><span class="pageNo"></span></footer>
@@ -42,12 +43,13 @@ function makeBag(s,p,item,u) {
     <p class="pAlloc">${Object.entries(item.sources).slice(0,18).map(([id,n])=>id+' × '+n).join(' · ')}${Object.keys(item.sources).length>18?' · '+t('See full grid','Ver la cuadrícula'):''}</p>
     <h3>${t('Sew one block','Cose un bloque')}</h3>
     ${ol(sew(p,u))}
-    <p class="pKeep">${t('Before passing on · Count all squares. Check the label against the batch code.','Antes de entregar · Cuenta todas las piezas y compara la etiqueta con el código de lote.')}</p>`,'bagPage');
+    <p class="pKeep">${t('Count all squares. Match the plan and handwritten lot on the bag and sheet.','Cuenta las piezas. Comprueba el plano y el lote anotado en la bolsa y en la hoja.')}</p>`,'bagPage');
 }
 function makeLabels(s,p,u) {
   return chunks(p.bags,6).map(group=>page(s,p,`<h2>${t('Bag labels','Etiquetas para bolsas')}</h2>
-    <div class="labels">${group.map(b=>`<div class="paperLabel"><b>${bag(b.no)} / ${p.count}</b>
-    <span>${names(p.id)} · ${p.code}</span><span>${pieces(p.N*p.N)} · ${exact(p.size,u)}</span>
+    <div class="labels">${group.map(b=>`<div class="paperLabel"><b>${bag(b.no)} / ${p.count}${s.sample||!s.locked?`<small>${s.sample?t('Sample','Ejemplo'):t('Preview','Borrador')}</small>`:''}</b>
+    <span>${t('Plan','Plano')} ${p.code} · ${names(p.id)}</span>${lot()}
+    <span>${pieces(p.N*p.N)} · ${exact(p.size,u)}</span>
     <span>${ROLES.map(r=>r+' × '+p.per[r]).join(' · ')}</span>
     <span class="checkBlank">□ ${t('Counted','Revisado')} &nbsp; □ ${t('Packed','Listo')}</span></div>`).join('')}</div>`,'labelsPage')).join('');
 }
@@ -68,7 +70,7 @@ export function paper(s,p,v,which='all'){
   if(which==='all'||which==='labels')output+=makeLabels(s,p,u);
   if(which==='all')for(const group of chunks(p.offcuts,18)){
     output+=page(s,p,`<h2>${t('Carry forward','Para el siguiente lote')}</h2>
-    <p>${t('Label after cutting. G marks the group for the next batch.','Etiqueta al terminar de cortar. G indica el grupo del siguiente lote.')}</p>
+    <p>${t('Label after cutting. Write the physical lot on each label. G marks the group for the next batch.','Etiqueta al cortar. Anota el lote físico en cada etiqueta. G indica el grupo del siguiente lote.')}</p>
     <table><thead><tr><th>${t('From','Origen')}</th><th>${t('New ID','Nuevo')}</th><th>${t('Role','Tipo')}</th><th>${t('Keep','Guardar')}</th></tr></thead>
     <tbody>${group.map(r=>`<tr><th>${r.from} · ${r.uncut?t('whole','entero'):'R'+r.part}</th><td>${'G'+destination(p.offcuts.indexOf(r)).group+' · '+destination(p.offcuts.indexOf(r)).id}</td><td>${r.role}</td><td>${exact(r.w,u)} × ${exact(r.h,u)}</td></tr>`).join('')}</tbody></table>`,'requestPage');
   }

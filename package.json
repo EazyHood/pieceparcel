@@ -1,6 +1,6 @@
 {
   "name": "pieceparcel",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "A browser cutting table for volunteer quilt kits. Open Agentic Web network and an independent packing checker.",
@@ -15,6 +15,7 @@
     "test": "node --test --test-concurrency=1 test/*.test.mjs",
     "check": "node tools/check.mjs",
     "train": "node tools/train.mjs",
+    "portable": "node tools/portable-check.mjs",
     "verify": "node tools/verify.mjs"
   },
   "devDependencies": {

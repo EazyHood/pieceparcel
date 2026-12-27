@@ -105,3 +105,99 @@ export function verify(packet) {
   req(packet.batch===[a,b].map(x=>x.toString(36).padStart(3,'0')).join('-').toUpperCase(),'Batch mark');
   return {valid:true,batch:packet.batch,kits:k,packed:s.packed.length,pieces,sheets:seen.size,areaTicks2:material,unusedTicks2:unused};
 }
+
+/**
+ * Offcut receipts use the same integer lattice as the JSON packet.
+ * parseRemnants checks the CSV on its own. compareRemnants additionally
+ * reconciles each label with a verified parent packet. No planner is loaded.
+ */
+export const remnantHeader='group,original,part,id,role,left_cm,top_cm,width_cm,height_cm,print';
+const sourceKey=r=>r.from+'.'+r.part;
+const labelKey=r=>r.group+'.'+r.id;
+const checkID=s=>/^F[1-9]\d?$/.test(s)&&Number(s.slice(1))<=96;
+const traceMax=8128000;  // 160 in, in half-micrometre ticks
+function conflict(reason,line=0,values={}){
+  const code=line?'csvLine':'csv';
+  const err=new Error(code+(line?' '+line:'')+' '+reason);
+  Object.assign(err,{code,detail:line?String(line):'',reason,line},values);
+  throw err;
+}
+function measureCm(text,line,zeroAllowed,field){
+  // Decimal centimetres only. 0.00005 cm is the smallest representable step.
+  if(!/^(?:\d{1,3}(?:\.\d{1,5})?|\.\d{1,5})$/.test(text))conflict('measure',line,{field});
+  const [whole,decimal='']=text.split('.');
+  const ticks=(Number(whole)*100000+Number(decimal.padEnd(5,'0')))/5;
+  if(!Number.isSafeInteger(ticks)||ticks>traceMax||(!zeroAllowed&&!ticks))conflict('measure',line,{field});
+  return ticks;
+}
+function crossing(p,q){
+  const x=Math.max(p.x,q.x),y=Math.max(p.y,q.y);
+  const w=Math.min(p.x+p.w,q.x+q.w)-x,h=Math.min(p.y+p.h,q.y+q.h)-y;
+  return w>0&&h>0?{x,y,w,h}:null;
+}
+export function parseRemnants(text){
+  if(typeof text!=='string'||text.length>32000)conflict('size');
+  const lines=text.replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/);
+  if(lines.shift().toLowerCase().replace(/\s/g,'')!==remnantHeader)conflict('header');
+  if(lines.length>288)conflict('many');
+  const all=[],byParent=new Map(),byLabel=new Map(),groups=new Set();
+  for(const [i,lineText] of lines.entries()){
+    const line=i+2;
+    const fields=lineText.split(',').map(s=>s.trim());
+    const [group,from,part,id,role,left,top,width,height,ink]=fields;
+    if(fields.length!==10||!/^[1-3]$/.test(group)||!checkID(from)||!/^[1-3]$/.test(part)||
+       !checkID(id)||!/^[ABC]$/.test(role)||!/^[1-9]$/.test(ink))conflict('format',line);
+    const row={line,group:Number(group),from,part:Number(part),id,role,
+      x:measureCm(left,line,true,'x'),y:measureCm(top,line,true,'y'),
+      w:measureCm(width,line,false,'w'),h:measureCm(height,line,false,'h'),ink:Number(ink)-1};
+    if(row.x+row.w>traceMax||row.y+row.h>traceMax)conflict('edge',line,{row});
+    const siblings=byParent.get(from)||[];
+    // Check the entire fabric before dividing the file into stock groups.
+    for(const prior of siblings){
+      const context={row,prior};
+      if(prior.part===row.part)conflict('source',line,context);
+      if(prior.role!==row.role||prior.ink!==row.ink)conflict('print',line,context);
+      const intersection=crossing(prior,row);
+      if(intersection)conflict('overlap',line,{...context,intersection});
+    }
+    const duplicate=byLabel.get(labelKey(row));
+    if(duplicate)conflict('destination',line,{row,prior:duplicate});
+    siblings.push(row);byParent.set(from,siblings);
+    byLabel.set(labelKey(row),row);groups.add(row.group);
+    all.push(row);
+  }
+  if(groups.size&&groups.size!==Math.max(...groups))conflict('groups');
+  return all;
+}
+function listed(packet){
+  const list=[], rows=new Map(packet.sheets.map(a=>[a.id,a]));
+  // G1 F1 through G3 F96 are fixed in numeric fabric order, then array order.
+  for(const f of [...packet.worksheet.stock].sort((a,b)=>Number(a.id.slice(1))-Number(b.id.slice(1)))){
+    const sheet=rows.get(f.id);
+    sheet.offcuts.forEach((r,i)=>list.push({
+      from:f.id,part:i+1,group:Math.trunc(list.length/96)+1,id:'F'+(list.length%96+1),
+      role:f.role,ink:f.ink,x:r.x,y:r.y,w:r.w,h:r.h,whole:sheet.cuts.length===0&&sheet.offcuts.length===1
+    }));
+  }
+  return list;
+}
+export function compareRemnants(packet,csv){
+  const source=verify(packet);
+  const rows=parseRemnants(csv), expected=listed(packet);
+  const targets=new Map(expected.map(item=>[sourceKey(item),item]));
+  const actual=new Map();
+  for(const row of rows){
+    const wanted=targets.get(sourceKey(row));
+    if(!wanted)conflict('extra',row.line,{row});
+    for(const field of ['group','id','role','ink','x','y','w','h']){
+      if(row[field]!==wanted[field])conflict('mismatch',row.line,{row,wanted,field});
+    }
+    actual.set(sourceKey(row),row.line);
+  }
+  for(const wanted of expected)if(!actual.has(sourceKey(wanted)))conflict('missing',0,{wanted});
+  const records=expected.map(w=>({...w,line:actual.get(sourceKey(w))}));
+  const areaTicks2=records.reduce((sum,r)=>sum+r.w*r.h,0);
+  if(areaTicks2!==source.unusedTicks2)conflict('balance');
+  const finished=packet.worksheet.locked&&source.kits>0&&source.kits===source.packed;
+  return {batch:source.batch,records,areaTicks2,groups:Math.ceil(records.length/96),finished};
+}

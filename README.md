@@ -6,6 +6,14 @@
 
 ![The Bloom sample on a ruled mat, with four complete kits and a shortage of four B squares](guide/table.jpg)
 
+### New in 1.1 · Who gets the leftovers?
+
+Two strips can cover the same cloth even when their combined area looks right. In **Parcel Check → Try a shifted CSV row**, follow the hatched 56.4515 cm² back to rows 2 and 3. Restore the example's coordinates to trace one offcut into the next batch. With Halo on the five-kit workshop table, ask Shuttle **“Where does F3 R2 go?”** and then **“Where does G1 F2 come from?”**. Both trace the same piece. Print its group of labels in the checker. The checker can export new stock once all planned bags are recorded as packed.
+
+[Check a packet and a list](guide/WORKSHOP.md#hand-the-offcuts-to-another-team) · [Pasar los sobrantes](guide/TALLER.md#pasar-los-sobrantes-a-otra-mesa) · [Matching list](docs/examples/offcuts.csv) · [Separate completed example](docs/examples/packed-example.json)
+
+This guide describes the source in this checkout. If the hosted copy differs, use the local instructions below.
+
 ## Try it with the example
 
 Open in a fresh browser profile, or use **Files → Restore the example** after saving any current work. The example is synthetic.
@@ -32,7 +40,9 @@ Open in a fresh browser profile, or use **Files → Restore the example** after 
 
 ## Run from a checkout
 
-Use Node.js 24.16 or newer in a current browser. No packages, account, key or remote model are needed to run the table or the checks.
+In the Windows ZIP, start with `INICIAR.cmd` to check the inventory, or open the included `pieceparcel-check.html` directly for verification only. Close your tab when done. Type `q` then Enter to stop the launcher. The commands below are for the source tree.
+
+Use Node.js 22.16 or newer (tested on 24.16) and a current browser. No packages, account, key or remote model are needed to run the table or the checks.
 
 ```sh
 node tools/offline.mjs
@@ -42,10 +52,11 @@ Visit [127.0.0.1:5485/pieceparcel/](http://127.0.0.1:5485/pieceparcel/). The off
 
 ```sh
 node tools/check.mjs
-node tools/verify.mjs docs/examples/five-kits.json
+node tools/verify.mjs docs/examples/five-kits.json docs/examples/offcuts.csv
+node tools/portable-check.mjs my-copy.html
 ```
 
-The first command checks file references, upstream runtime hashes, network definitions, training and sample reproducibility, and the tests. The second checks one packet using a separate geometry verifier. See [what the checks cover](guide/NETWORK.md#verification). The optional development packages in `package-lock.json` are only for regenerating local font and print assets.
+The first command checks file references, upstream runtime hashes, network definitions, training and sample reproducibility, and the tests. The second checks the packet and list together using the separate geometry verifier. Omit the CSV to check just the packet. The third writes a single portable checker, `my-copy.html`. Open this file directly, without a server or an account. Pass a new filename ending in `.html` to create another copy. See [what the checks cover](guide/NETWORK.md#verification). The optional development packages in `package-lock.json` are only for regenerating local font and print assets.
 
 ## Why this workflow
 

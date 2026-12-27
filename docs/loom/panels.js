@@ -2,7 +2,7 @@ import { $, all, tr as t, lang, names, unit, esc, ico, swatch, mini, inkTitle, i
 import { INKS, ROLES, DESIGNS, ids, designId, use, metrics, nextId, checkMask } from './patterns.js';
 import { INCH, SEAM, exact, dim, dims, editable, readLength, fail, MAX_STOCK } from './units.js';
 import { plan, options, offcutGroups } from './planner.js';
-import { packet, stockCSV, csvGroups, download, offcutsCSV, tickets, makePattern, loadPattern } from './files.js';
+import { packet, stockCSV, csvGroups, isRemnantList, download, offcutsCSV, tickets, makePattern, loadPattern } from './files.js';
 import { roleTag, announce } from './design.js';
 import { readSheet, compareProgress } from './bench.js';
 
@@ -23,7 +23,7 @@ export function mathTable(s,p,u) {
 }
 export function panels({b,v,go,issue,notify,commit,render,printBatch}) {
   const d=$('#dialog');
-  let version, actionFn=null, upload=null, pattern=[],brush='A';
+  let version, actionFn=null, upload=0, pattern=[],brush='A';
   let focusBack=null, groupSource=null, combineSource=null;
   const close=()=>{d.close();if(focusBack?.isConnected)focusBack.focus({preventScroll:true});};
   function modal(title,body,foot='',submit=null,css='') {
@@ -167,7 +167,7 @@ export function panels({b,v,go,issue,notify,commit,render,printBatch}) {
     ${jump('positions','compass',t('Export cutting coordinates','Exportar coordenadas'),t('CSV · a row for every square','CSV · una fila por cuadrado'),disabled(!p.count))}
     ${jump('savePattern','save',t('Share this pattern','Compartir patrón'),'JSON · '+names(p.id))}
     ${jump('loadPattern','load',t('Open a pattern','Abrir patrón'),'JSON · square-pattern/1',disabled(s.locked))}
-    ${jump('scraps','grid',t('Export remnants after cutting','Exportar sobrantes previstos'),t('CSV · includes original and new IDs','CSV · códigos originales y nuevos'),disabled(!p.count))}
+    ${jump('scraps','grid',t('Export planned offcuts','Exportar sobrantes previstos'),t('CSV · includes original and new IDs','CSV · códigos originales y nuevos'),disabled(!p.count))}
     </div>
     <input hidden type="file" id="opener">
     <div class="row">${btn('blank',t('New batch','Nuevo lote'),'under')}${btn('sample',t('Restore the example','Restaurar el ejemplo'),'under')}</div>`,
@@ -182,10 +182,16 @@ export function panels({b,v,go,issue,notify,commit,render,printBatch}) {
     if(kind==='scraps')csv(offcutsCSV(s),'remnants');
     if(kind==='pattern')download(makePattern(d.open&&$('#palette')?pattern:s.mask),c+'-pattern.json');
   }
+  function receiptNotice(){
+    return aside(
+      'The CSV rows agree with each other. To compare them with the original cuts, use Parcel Check with the parent JSON and this CSV before replacing your stock.',
+      'Las filas del CSV son compatibles entre sí. Para contrastarlas con los cortes originales, usa Parcel Check con el JSON de origen y el CSV antes de reemplazar las telas.');
+  }
   function chooseGroup(groups,fromFile=false,name=''){
     const title=t('Choose a group','Elige un grupo');
     groupSource={groups,fromFile,name};
     modal(title,`<p>${t('Use just one group per batch. Keep the master CSV for all remaining groups.','Usa un grupo por lote. Guarda el CSV completo para los demás grupos.')}</p>
+      ${fromFile?receiptNotice():''}
       ${!fromFile?btn('scraps',ico('save',16)+t('Download all groups','Descargar todos los grupos'),'soft'):''}
       <div class="jumpList">${groups.map((g,i)=>jump('choose:'+i,'grid','G'+(i+1)+' · '+g.length+t(' remnants',' retales'),
         ROLES.map(r=>r+' × '+g.filter(f=>f.role===r).length).join(' · '))).join('')}</div>`,cancel());
@@ -233,13 +239,14 @@ export function panels({b,v,go,issue,notify,commit,render,printBatch}) {
     guard();
     let file=$('#opener',d);
     if(!file){file=document.createElement('input');file.type='file';file.hidden=true;file.id='opener';d.append(file);}
-    upload=kind;file.value='';file.accept=kind==='csv'?'.csv,text/csv':'.json,application/json';
+    const ticket=++upload;file.value='';file.accept=kind==='csv'?'.csv,text/csv':'.json,application/json';
     file.onchange=async()=>{
       if(!file.files[0])return;
       try{
         const f=file.files[0];if(f.size>1e6)fail('tooLarge');
-        const initial=version,mode=upload,text=(await f.text()).replace(/^\uFEFF/,'');
-        if(initial!==b.version||!d.open||!file.isConnected)fail('stale');
+        const initial=version,mode=kind,text=(await f.text()).replace(/^\uFEFF/,'');
+        if(ticket!==upload||!d.open||!file.isConnected)return;
+        if(initial!==b.version)fail('stale');
         let op;
         if(mode==='csv'){
           const groups=csvGroups(text);
@@ -255,15 +262,23 @@ export function panels({b,v,go,issue,notify,commit,render,printBatch}) {
           t(`This replaces your ${b.sheet.stock.length} remnants with ${incoming.stock.length} from the file. Your pattern, target and cut size stay the same.`,
             `Se reemplazarán tus ${b.sheet.stock.length} retales por los ${incoming.stock.length} del archivo. Conservarás el patrón, la meta y el tamaño de corte.`);
         confirm(drawing?t('Use this pattern?','¿Usar este patrón?'):t('Replace the fabric list?','¿Reemplazar las telas?'),
-          `<p>${esc(f.name)}</p>${afterSummary(incoming,v.u)}<p>${message}</p>
+          `<p>${esc(f.name)}</p>${afterSummary(incoming,v.u)}<p>${message}</p>${!drawing?chatAdvice():''}${!drawing&&isRemnantList(text)?receiptNotice():''}
            ${btn('save',ico('save',16)+t('Download current packet','Descargar paquete actual'),'under')}`,
           drawing?t('Use pattern','Usar patrón'):t('Replace fabrics','Reemplazar telas'),op,()=>go('design'),!drawing);
-      }catch(e){issue(e);}
+      }catch(e){
+        if(ticket!==upload||!d.open||!file.isConnected)return;
+        const problem=$('#dialogProblem',d);
+        if(problem){$('.dialogBody',d).prepend(problem);problem.tabIndex=-1;}
+        issue(e);problem?.focus({preventScroll:true});
+      }finally{if(ticket===upload)file.value=''}
     };
     file.click();
   }
+  function chatAdvice(){
+    return `<p class="subtle">${t('This also clears the draft, local chat and model key in this tab. Shuttle returns to Weft.','También se quitarán el borrador, el chat local y la clave de esta pestaña. Shuttle volverá a Weft.')}</p>`;
+  }
   function replaceAdvice(){
-    return `<p>${t('The current worksheet on this browser will be replaced, including its progress. Save it first to keep a copy.','Se reemplazará la hoja de este navegador, incluido el progreso. Descarga una copia para conservarla.')}</p>${btn('save',ico('save',16)+t('Download current packet','Descargar paquete actual'),'under')}`;
+    return `${chatAdvice()}<p>${t('The current worksheet on this browser will be replaced, including its progress. Save it first to keep a copy.','Se reemplazará la hoja de este navegador, incluido el progreso. Descarga una copia para conservarla.')}</p>${btn('save',ico('save',16)+t('Download current packet','Descargar paquete actual'),'under')}`;
   }
 
   function guide(){

@@ -13,6 +13,7 @@ Run the workshop on HTTPS or start the offline pair with `node tools/offline.mjs
 | How many 3-inch squares fit on F4? | shuttle → website_locate | Five across, one down. The current cut is still 3½″ |
 | Trace the center of bag 3 | shuttle → website_locate | C3 points to F3 in Bloom |
 | Use Halo for this batch. | shuttle → steward → website_preview → website_apply | A browser-owned dialog shows C3, the new total, the exact operation and the origin. Try declining, then ask again and approve |
+| After applying Halo, ask “Where does F3 R2 go?” or “Where is G1 F2 from?” | shuttle → website_locate | Both identify IWL-FDV and the same 3½″ square, 21″ across and 7″ down. No write or contact |
 | Ask Selvedge for wheel 2. | shuttle → remote wheel → orbit_writer, then steward | Two separate choices, first about contact and later about saving |
 | Order fabric from a shop. | shuttle → cutting_desk → website_inspect | No order or external contact is possible |
 
@@ -26,7 +27,7 @@ The top network has three task agents. Shuttle routes requests. The cutting desk
 |---|---|---|
 | `inspect` | [facts](../docs/network/facts.js) | Read current counts, dimensions, seam, sewing order, capabilities and progress |
 | `explore` | [planner](../docs/loom/planner.js) | Read only. Compare a target, cut, pattern or remnant change. Calculate shortages and alternatives |
-| `locate` | [station](../docs/loom/station.js) | Read a bag, a lettered position, a fabric, cutting sequence or leftover |
+| `locate` | [station](../docs/loom/station.js) | Read a bag, a lettered position, a fabric, cutting sequence or planned leftover. Match an old fabric and part to a new group and fabric, in either direction |
 | `measure` | [facts](../docs/network/facts.js) | Read only. Compute from the caller's three supplied measurements |
 | `preview` | [desk](../docs/site-actions.js) | Read only. Stage a proposal in memory for the current turn |
 | `apply` | [desk](../docs/site-actions.js) | Classified irreversible for consent. Only the exact approved proposal can enter the local sheet. Draft history provides undo until locking or replacing |
@@ -46,7 +47,7 @@ The remote reference is `https://raw.githubusercontent.com/EazyHood/pieceparcel/
 
 **Weft** is the default on this page. The manifest's `llm_router.browser_default` describes the adapter. The standard HTTPS route and model are available for portable clients that use their own key. Weft uses 494 authored training phrases across 20 intents, character and word TF-IDF features, nearest-example scoring and a constrained bilingual decoder. It runs in the browser. The registered tools produce the facts and calculations. The model has no free-form general knowledge. Use one change per request and name the cut unit. If a question is ambiguous, inspect the preview or enter it directly. The selector and grammar can misinterpret unfamiliar phrasing.
 
-**Optional external route.** Open AI model settings, choose OpenAI or OpenRouter and enter a compatible model and your own key. The provider receives new messages, agent instructions, conversational context and tool results, which may include fabric dimensions. A clear provider response and the authoritative tool results are shown separately. The provider may charge for use and must support browser CORS and streaming tool calls. The key stays in memory for this tab and goes only to the selected provider as authorization. Clear the key or reload to return to Weft. Do not type keys or personal details in chat.
+**Optional external route.** Open AI model settings, choose OpenAI or OpenRouter and enter a compatible model and your own key. The provider receives new messages, agent instructions, conversational context and tool results, which may include fabric dimensions. A clear provider response and the authoritative tool results are shown separately. The provider may charge for use and must support browser CORS and streaming tool calls. This interface accepts OpenAI API keys starting with `sk-` and [OpenRouter API keys](https://openrouter.ai/docs/api/reference/authentication) starting with `sk-or-`. A format check can catch some mistaken pastes. It cannot authenticate the key. Switching providers clears the field. Re-selecting the current provider preserves the unsaved key and model. Only the explicit save accepts the choice. The key stays in memory for this tab and goes only to the selected provider as authorization. Clear local chat, remove the key, or reload to return to Weft. Opening another packet, applying a replacement inventory, starting a batch, restoring the example, reusing leftovers or detecting an external worksheet update also resets the draft, chat and provider for this tab. This cannot undo an earlier request or delete a provider’s records. Export the worksheet before handing over a shared device and close your tab. Do not type keys or personal details in chat.
 
 **Optional local route.** On a loopback installation, choose a local Ollama model that supports [structured output](https://docs.ollama.com/capabilities/structured-outputs). The local service at `127.0.0.1:11434` gets the current question to classify, without the worksheet or history. The local decoder extracts the measurements and handles tools. This was exercised with `qwen3:4b-instruct-2507-q4_K_M` on Edge. It requires an existing installation that allows the local origin.
 
@@ -58,14 +59,14 @@ Run from the root with Node.js 24.16.0.
 node tools/check.mjs
 node --test --test-concurrency=1 "test/*.test.mjs"
 node tools/evaluate.mjs
-node tools/verify.mjs docs/examples/five-kits.json
+node tools/verify.mjs docs/examples/five-kits.json docs/examples/offcuts.csv
 ```
 
 - The sample packet returns batch `IWL-FDV`, 5 kits, 125 squares, 2 bags marked packed and 5 sheet records. These are simulated progress marks.
 - The classifier's highest-ranked category matched 69/80 and 32/40 before grammar rules. The complete decoder routes 80/80 and 40/40 on those regression sets, with four requests for clarification. Those examples informed decoder repairs. These results describe specific tests, with no estimate of accuracy in the field.
 - Network tests include both languages, consent refusal, revision changes, wrong schemas, cycle and origin checks, a hostile router override, provider cancellation and a simulated credential echo. HTTP provider tests use a stand-in responder in Node. No real paid cloud key is needed. See [the tests](../test/network.test.mjs).
 - **Network checks** on the site runs the imported runtime functions against the published local definitions and isolated counterexamples. These exercise specific guards. They do not score the contest or test a live external endpoint.
-- Browser exercises used Edge on Windows, separate loopback origins and local Ollama. No volunteer study or physical sewing trial is claimed.
+- The first release was exercised in Edge on Windows, with separate loopback origins and local Ollama. The 1.1 work adds a two-file verifier, print layouts, a file-only build and form checks. The added browser checks used headless Chromium and simulated inputs. No volunteer study or physical sewing trial is claimed.
 
 To rebuild the network files, use the [pinned sponsor skill](https://github.com/cognizant-ai-labs/agentic-web/tree/3655714f0182f834c561b78ba012a9c604b569c1/skills/agentify-website). With that repository alongside this one, run these checks from PieceParcel. Remove `--check` to generate fresh output after editing HOCON or the manifest.
 

@@ -4,7 +4,7 @@
   "batch": "IWL-FDV",
   "worksheet": {
     "version": "pieceparcel/1",
-    "sample": false,
+    "sample": true,
     "goal": 5,
     "size": 177800,
     "mask": [
