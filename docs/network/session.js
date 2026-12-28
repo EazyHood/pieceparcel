@@ -2,6 +2,7 @@
 // receipts, consent scheduling, remote resolution and budgets run there.
 import { Engine } from '../runtime/engine.js';
 import { TraceBus } from '../runtime/trace.js';
+import { readOnlyWords } from './intent.js';
 import { LocalRouter } from './local.js';
 import { getRecipe, validateWheel, wheelNumber } from './rotation.js';
 import { inspect, explore, preview } from './facts.js';
@@ -45,6 +46,7 @@ export class TableNetwork extends Engine {
     if(profile.id==='ollama')this.context.ollama={url:this.target,model:profile.modelOverride};
     this.onActionConfirm=items=>{
       const asked=this.context.selvedge;
+      if(!asked&&this.context.readOnly)return false;
       if(asked){
         const op=desk.drafts.get(items[0]?.arguments?.reference)?.op;
         if(asked.mode!=='review'||desk.wheel?.number!==asked.number||op?.type!=='mask')return false;
@@ -67,7 +69,7 @@ export class TableNetwork extends Engine {
         <p><strong>${esc(new URL(peerBase).origin)}</strong></p>
         <p>${t('Only this request reaches the other network','La otra red solo recibe esta petición')}</p>
         <pre>${esc(info.requestText)}</pre>
-        <p>${this.context.selvedge.mode==='view'?t('Preview only. Your worksheet stays here. No save will be offered.','Solo una vista previa. La hoja se queda aquí. No se ofrecerá guardar.'):t('No worksheet, history, files or API key go to that site. Saving a pattern is a second decision.','No se comparten la hoja, el historial, los archivos ni la clave de API con ese sitio. Guardar el patrón requiere otra decisión.')}</p>
+        <p>${this.context.selvedge.mode==='view'?t('Preview only. Your worksheet is not sent to Selvedge. No save will be offered.','Solo una vista previa. Tu hoja no se envía a Selvedge. No se ofrecerá guardar.'):t('No worksheet, history, files or API key go to that site. Saving a pattern is a second decision.','No se comparten la hoja, el historial, los archivos ni la clave de API con ese sitio. Guardar el patrón requiere otra decisión.')}</p>
         <details><summary>${t('Exact network URL','URL exacta de la red')}</summary><pre>${esc(peerUrl)}</pre></details>`,t('Allow once','Permitir una vez'));
       this.gate=allowed&&desk.current()?'approved':'declined';
       if(this.gate!=='approved')return 'decline';
@@ -169,6 +171,7 @@ export class TableNetwork extends Engine {
     this.running=true;this.gate='';this.askedPeer=false;this.permittedNumber=null;
     this.context.turn=null;this.context.recommended=null;
     this.context.selvedge=selvedgeIntent(text);
+    this.context.readOnly=readOnlyWords(text);
     this.desk.begin();
     const index=this.trace.events.length;
     try{
@@ -218,6 +221,7 @@ export class TableNetwork extends Engine {
       }
       if(this.context.selvedge)this.history=[];
       this.context.selvedge=null;
+      this.context.readOnly=false;
       this.desk.end();this.running=false;
       this.trace.events.length=0;this.trace.spans.clear();
     }

@@ -2,6 +2,7 @@
 // a constrained decoder. It selects only tools offered by the active agent.
 // Arithmetic, worksheet state and answers come from the site's real tools.
 import { labelRequest } from './ollama.js';
+import { fold } from './vector.js';
 import { interpret } from './intent.js';
 import { getRecipe, wheel, wheelNumber, validateWheel } from './rotation.js';
 import { tr as t } from '../loom/ui.js';
@@ -68,6 +69,14 @@ export class LocalRouter{
         return invoke('steward',{request:'Use wheel '+n+' from Selvedge.'});
       }
       const reply=received(last);
+      const turn=ctx.turn;
+      if(last.name==='cutting_desk'&&turn?.args?.change==='pattern'&&!turn.save&&!ctx.desk.b.sheet.locked&&
+         /^(?:[¿]?(?:how (?:do|can) i (?:use|try|apply)|como (?:puedo |se )?(?:usar|probar|aplicar|uso|pruebo|aplico)))\b/.test(fold(text))&&
+         !/\b(no|not|never|nunca|instead|cancel\w*)\b/.test(fold(text))){
+        ctx.recommended=turn.args.pattern;
+        return answer(reply+t(' To try it, select Review below. Check the proposed cuts before choosing Save this change.',
+          ' Pulsa Revisar para probarlo. Comprueba los cortes propuestos antes de pulsar Guardar el cambio.'));
+      }
       return answer(ctx.desk.wheel&&last.name==='steward'?t('Selvedge wheel ','Molino Selvedge ')+ctx.desk.wheel.number+' · '+reply:reply);
     }
     if(last){

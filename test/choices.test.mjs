@@ -140,3 +140,46 @@ test('The review shortcut keeps the viewed wheel, cycles through all six preview
     }
   }finally{language('en');delete globalThis.document}
 });
+
+test('A worksheet privacy question is answered locally even with an external provider selected',async()=>{
+  const {language}=await import('../docs/loom/ui.js');
+  globalThis.document={documentElement:{}};
+  const profile=profileSettings('openai','gpt-4.1-mini','sk-'+'fixture-only-value',base);
+  try{
+    for(const [locale,prompt,reply]of [
+      ['en','Does asking Selvedge share my worksheet?',/does not receive your worksheet.*provider/],
+      ['es','¿Se comparte mi hoja si consulto a Selvedge?',/no recibe tu hoja.*proveedor/]
+    ]){
+      language(locale);
+      const {engine,contacts,reviews}=await openDesk({...yes,profile});
+      const initial=requests.length;
+      const r=await engine.ask(prompt);
+      assert.match(r.message,reply);
+      assert.deepEqual([contacts.length,reviews.length,requests.length-initial,r.saved],[0,0,0,null]);
+    }
+  }finally{language('en');delete globalThis.document}
+});
+
+test('Dictated questions still work without question marks and keep the worksheet untouched',async()=>{
+  const {engine,b,contacts,reviews}=await openDesk(yes);
+  const before=structuredClone(b.sheet);
+  for(const prompt of [
+    'How do I use Halo','Cómo puedo usar Halo','Should I use Halo','Debería usar Halo',
+    'Explain how to use Spool','Explica cómo usar Carrete','Never save Halo','Jamás guardes Halo',
+    'Can I set the goal to 8','Puedo cambiar la meta a 8','How do I remove F3','Cómo quito F3',
+    'Do not apply Halo','No apliques Halo','Use Halo but do not save it','Usa Halo pero no lo guardes'
+  ]){
+    const r=await engine.ask(prompt);
+    assert.deepEqual([contacts.length,reviews.length,r.saved],[0,0,null],prompt);
+    assert.deepEqual(b.sheet,before);
+    if(prompt.startsWith('How do I use')||prompt.startsWith('Cómo puedo usar')){
+      assert.equal(r.recommended,'halo');
+      assert.match(r.message,/Review|Revisar/);
+    }
+  }
+  const remain=await engine.ask('Show the offcuts from F1.');
+  assert.match(remain.message,/F1 · 0 rectangles/);
+  const r=await engine.ask('Use Halo.');
+  assert.equal(reviews.length,1);
+  assert.equal(r.saved.complete,5);
+});

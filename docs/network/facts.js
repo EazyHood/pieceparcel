@@ -168,7 +168,9 @@ export function locate(s,u,a){
     });
     const state=p.done?t('All bags marked packed. Measure before reuse.','Bolsas marcadas como listas. Mide antes de reutilizar.'):
       t('Planned only. Compare the packet and CSV in Parcel Check.','Sobrantes previstos. Compara el paquete y el CSV en Parcel Check.');
-    return result(join([p.code+' · '+rows.length+' '+(rows.length===1?t('rectangle.','rectángulo.'):t('rectangles.','rectángulos.')),
+    // A non-empty answer already includes the common source and destination.
+    const scope=!rows.length&&a.fabric?a.fabric:'';
+    return result(join([p.code+' · '+(scope?scope+' · ':'')+rows.length+' '+(rows.length===1?t('rectangle.','rectángulo.'):t('rectangles.','rectángulos.')),
       details.join('. '),rows.length>8?t('… Download all planned offcuts in Files.','… Descarga todos los sobrantes previstos en Archivos.'):'',state]),
       {rectangles:rows.length,batch:p.code,allPacked:p.done,labels:rows.slice(0,8).map(r=>({source:r.from,part:r.part,group:r.group,id:r.id}))});
   }

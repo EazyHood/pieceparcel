@@ -16,6 +16,13 @@ function digits(s){
 const toUnit=u=>!u?'':/^c/.test(u)?' cm':' in';
 const editVerb=/\b(use|set|apply|switch|change|take out|drop|remove|delete|add|save|assign|pick|choose|make it|go with|increase|reduce|update|enter|include|register|usa|usar|pon(?:lo)?|aplica|cambia|cambiar|agrega|agregalo|agregar|anade|anadir|incluye|incorpora|mete|registra|suma|quita|quitalo|retira|elimina|guarda|selecciona|elige|sube|baja|actualiza|ajusta|fija)\b/;
 const hypothetical=/\b(what if|what about|without|try|compare|preview|before|if|would|could we|can i|can we|how many|why|do not|never|suppose|no|sin|si|y con|prueba|simula|comparar|compara|antes de|podemos|seria|cuant\w+|que pasa|por que|falta|pierdo)\b|don['’]t/;
+// A question may be dictated without question marks. Never treat one of
+// these explanations, alternatives or withdrawals as approval to propose a save.
+const advisory=/\b(how|should|could i|may i|will i|would|wouldn['’]?t|shouldn['’]?t|do i|does|which|what happens|wonder|explain|example|tell me|help me|not|nope|dont|cancel\w*|stop|avoid|instead|unless|without|as an example|ignore|forget|wait|como|debo|deberi\w*|pued[oa]|podri\w*|conviene|cuando|que ocurre|explic\w*|ejemplo|ayudame|aclar\w*|duda|nunca|jamas|tampoco|olvida\w*|espera|evita\w*|ni|mejor no)\b/;
+export function readOnlyWords(raw){
+  const s=fold(raw);
+  return /[?¿“”«»]/.test(s)||hypothetical.test(s)||advisory.test(s);
+}
 const has=(s,w)=>s.split(/[^a-z]+/).includes(w);
 const middle=/\b(center|centre|middle|centro|central|medio)\b/;
 const writing=/\b(compra|comprame|comprar|buy|order|deliver|pagar|paga|llama|email|mail|purchase|contact|escrib\w*|mensaje|contacta|manda|enviar|envia|send|ship|imprime|print|pay|sell|marca|marcar|mark|lock|unlock|desbloquea|bloquea)\b/;
@@ -64,7 +71,7 @@ export function interpret(raw,model,hist={}){
     ||s.match(/\b([bc])\b/)?.[1]?.toUpperCase()||(/\b(?:add|agrega|anade|suma|new)\s+a\s+(?:de\s+)?\d/.test(s)&&/\bA\b/.test(raw)||/\bA$/.test(raw)?'A':undefined);
   const answer=(args,extra={})=>({intent,guess,args,save,...extra});
   const ask=(en,es,carry=true)=>answer({}, {save:false,question:t(en,es),pending:carry?raw:''});
-  const save=editVerb.test(s)&&!hypothetical.test(s)&&!s.includes('?')&&!s.includes('¿');
+  const save=editVerb.test(s)&&!readOnlyWords(s);
   let intent=guess.name, anchor=true;
   // G1 can name a grid square. A destination pairs the group with F or names the group explicitly.
   const groups=Array.from(s.matchAll(/\b(?:g|grupo\s*|group\s*)[ -]?(\d+)\b/g));

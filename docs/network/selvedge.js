@@ -10,6 +10,7 @@ const subject=/\b(selvedge|pinwheels?|wheels?|molinos?|molinillos?|remolinos?|ru
 const block=/\b(offline|locally|local(?:mente)?|sin (?:conexion|internet|red|salir|preguntar|consultar|conectar|enviar)|desconectad[oa]|this device only|on my device|en este (?:equipo|dispositivo)|no network|no internet|without (?:going|connecting|contacting|asking|sharing)|don't connect|do not connect)\b/;
 const noChange=/[, ]+(?:(?:but|pero|and|y) )?(?:do not (?:save|apply)(?: it)?|don't (?:save|apply)(?: it)?|without (?:applying|saving)(?: it)?|no (?:lo |la )?(?:guardes|apliques)|sin (?:guardar|aplicar)(?:lo|la)?|(?:view|preview) only|with no changes|sin cambios|sin modificar nada|solo (?:para )?ver(?:lo|la)?|solo vista previa)$/;
 const decline=/\b(no|not|nor|never|don't|dont|shouldn't|won't|wouldn't|nunca|jamas|ni|sin|ningun[oa]?|instead|except|cancel\w*|stop|abort\w*|leave|keep|conserva|manten|espera|evita\w*|forget|olvida\w*|avoid|before|after|antes|despues|suppose|imagine|imagin\w*|example|ejemplo|if|unless|si|como|how|why|whether|what|which|cuando)\b/;
+const privacy=/\b(privacy|sharing|share[sd]?|what (?:can|does|will) selvedge (?:get|see|know|read)|personal data|my (?:sheet|worksheet|file|measurements|data|key)|compart\w*|privacidad|mis (?:datos|medidas|archivos)|mi (?:hoja|archivo|clave)|que (?:ve|recibe|sabe|lee) selvedge)\b/;
 const help=/\b(what|why|when|who|how|which|is it|is there|does|would|what's|explain|tell me about|que|quien|por que|cuando|como|para que|cuant\w+|es posible|se puede|explic\w*|saber|informacion|puedo)\b/;
 const lookup=/^(?:show(?: me)?|let me see|preview|compare|view|see|look up|read|display|check|ver|muestra(?:me)?|mostrar(?:me)?|ensena(?:me)?|ensenar(?:me)?|(?:quiero|quisiera|me gustaria) ver|revisa|revisar|consulta|consultar|compara|comparar|previsualiza|previsualizar|lee)\b/;
 const ask=/^(?:ask|request|get|load|use|bring|apply|order|draft|fetch|pick|pide(?:le)?|pedir(?:le)?|trae(?:me)?|traer(?:me)?|solicita|solicitar|usa|usar|aplica|aplicar|carga|cargar|elige|busca)\b/;
@@ -20,6 +21,7 @@ const recipe=/^(?:(?:a |from )?selvedge (?:(?:for|por) )?)?(?:(?:a|the|el|un|la|
 export function selvedgeIntent(text){
   let line=clean(text);
   if(!subject.test(line))return null;
+  if(privacy.test(line))return prompt('privacy');
   if(block.test(line))return prompt('offline');
   if(line.length>220||/["“”«»\x60<>]/u.test(line))return prompt('explain');
   line=line.replace(/[.?!]+$/,'').replace(/[, ]+(please|por favor|porfa)$/,'').trim();
@@ -43,6 +45,9 @@ export function selvedgeIntent(text){
 }
 
 export function guidance(mode){
+  if(mode==='privacy')return t(
+    'Selvedge does not receive your worksheet, measurements or messages. Its server can see requests for three public files after you allow a lookup. Weft runs here. A separate model provider, if selected, can receive prompts and tool results. I did not request a recipe or change your sheet.',
+    'Selvedge no recibe tu hoja, medidas ni mensajes. Su servidor puede ver las solicitudes de tres archivos públicos si autorizas una consulta. Weft funciona aquí. Si eliges un proveedor de modelos externo, ese proveedor sí puede recibir preguntas y resultados de las herramientas. No pedí ninguna receta ni cambié tu hoja.');
   const intro=t('Selvedge offers six pinwheel patterns. After your first approval, the workshop reads three public files for this session. It does not send your worksheet to that site.',
                 'Selvedge ofrece seis patrones de molino. Con tu primer permiso, el taller lee tres archivos públicos para esta sesión. No envía tu hoja a ese sitio.');
   const examples=t('To look at a pattern, say “Show wheel 2 from Selvedge”. To review a change, say “Ask Selvedge for wheel 2”. You can choose 1 to 6.',
