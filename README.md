@@ -27,7 +27,21 @@ Open in a fresh browser profile, or use **Files → Restore the example** after 
 
 ![The third bag with 6 F1, 3 F2, 4 F3 and 12 F5 pieces](guide/bag-three.jpg)
 
-**Try a second network.** Ask **“Ask Selvedge for wheel 2.”** Check the exact outgoing request. Allowing the public recipe never saves a pattern. The table separately previews the verified layout for you to accept or reject. The [network guide](guide/NETWORK.md) covers the two origins, portable HOCON, provider choices and tests.
+**Try a second network.** Type **“Ask Selvedge for wheel 2.”** Check the exact outgoing request. Allowing the public recipe never saves a pattern. The table separately previews the verified layout for you to accept or reject. The [network guide](guide/NETWORK.md) covers the two origins, portable HOCON, provider choices and tests.
+
+## See a wheel before considering a change
+
+In **Design**, try these prompts with the built-in assistant. No account or API key is needed.
+
+| Ask Shuttle | What happens |
+| --- | --- |
+| What is Selvedge? | Explains the six quilt patterns. No partner request. |
+| Show wheel 2 from Selvedge. | Shows a permission dialog. After approval, compare the miniature and the kit counts. This turn has no save option. |
+| Ask Selvedge for wheel 2. | After permission, the table offers a separate review. Check the grid and counts before deciding whether to save. |
+
+After previewing 2, choose **Preview wheel 3** to see another option, or **Review wheel 2** to consider the one you saw. The previews cycle back to 1 after 6. A new worksheet resets the suggestion. File access is explained in the dialog. For a fully local session start with `node tools/offline.mjs` and use Weft.
+
+This behavior is in the 1.1.1 source. Earlier walkthroughs may show a single Selvedge suggestion.
 
 ## Use it in a workshop
 

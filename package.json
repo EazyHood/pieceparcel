@@ -1,6 +1,6 @@
 {
   "name": "pieceparcel",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "type": "module",
   "description": "A browser cutting table for volunteer quilt kits. Open Agentic Web network and an independent packing checker.",

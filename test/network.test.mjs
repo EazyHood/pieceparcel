@@ -450,7 +450,7 @@ test('typed alternatives use the destination, kit count and unit, not the first 
   assert.equal(b.version,start);assert.equal(reviews.length,0);
 });
 
-test('all 30 starter questions go through the live decoder in the current language and work stage',async()=>{
+test('all 36 starter questions go through the live decoder in the current language and work stage',async()=>{
   const {starters}=await import('../docs/network/chat.js');
   const {language}=await import('../docs/loom/ui.js');
   globalThis.document={documentElement:{}};
@@ -459,17 +459,17 @@ test('all 30 starter questions go through the live decoder in the current langua
       language(code);
       const {engine:e,b,v,reviews}=await openDesk();
       for(const [tab,expected] of Object.entries({
-        design:[/C3 B → A/,/F3.*0/,/Selvedge/],
-        halo:[/04 · C3 → F2/,/F3.*0/,/Selvedge/],
+        design:[/C3 B → A/,/F3.*0/,/Selvedge/,/Selvedge/],
+        halo:[/04 · C3 → F2/,/F3.*0/,/Selvedge/,/Selvedge/],
         cut:[/F3.*20.*(top left|arriba)/,/F3 · R1 → G1 · F1.*F3 · R2 → G1 · F2/,/0\/125/],
         pack:[/04 · F5.*F2.*F3.*25/,/upright|arriba|vertical/i,/3½″.*¼″/],
-        blank:[/usable rectangles|rectángulos útiles/,/14 × 7|width|ancho/,/Selvedge/]
+        blank:[/usable rectangles|rectángulos útiles/,/14 × 7|width|ancho/,/Selvedge/,/Selvedge/]
       })){
         v.tab=['pack','cut'].includes(tab)?tab:'design';v.bag=4;v.focusSheet='F3';
         if(tab==='halo')await b.commit({type:'design',value:'halo'});
         if(tab==='blank')await b.commit({type:'blank'});
         const questions=starters(b,v);
-        assert.equal(questions.length,3);
+        assert.equal(questions.length,expected.length);
         for(const [i,[,q]] of questions.entries()){
           const r=await e.ask(q);assert.match(r.message,expected[i],q+' → '+r.message);
         }

@@ -79,6 +79,10 @@ export class LocalRouter{
       return answer(received(last));
     }
     const q=interpret(text,this.model,front?{pending:ctx.pending,label:ctx.label}:{});
+    if(front&&ctx.selvedge?.number){
+      // The visitor specifies the exact wheel. Never guess a number from the model.
+      Object.assign(q,{intent:'wheel',args:{wheel:ctx.selvedge.number},pending:'',question:null,save:false});
+    }
     if(front){
       ctx.pending=q.pending||'';
       this.trace.note('inference',{intent:q.intent,nearest:q.guess.nearest,clarification:!!q.question});

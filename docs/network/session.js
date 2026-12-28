@@ -4,7 +4,8 @@ import { Engine } from '../runtime/engine.js';
 import { TraceBus } from '../runtime/trace.js';
 import { LocalRouter } from './local.js';
 import { getRecipe, validateWheel, wheelNumber } from './rotation.js';
-import { inspect, explore } from './facts.js';
+import { inspect, explore, preview } from './facts.js';
+import { selvedgeIntent, guidance } from './selvedge.js';
 import { Desk, attachDesk } from '../site-actions.js';
 import { tr as t, esc, errorLabel } from '../loom/ui.js';
 
@@ -42,19 +43,31 @@ export class TableNetwork extends Engine {
     this.modelData=model;
     this.context={desk};
     if(profile.id==='ollama')this.context.ollama={url:this.target,model:profile.modelOverride};
-    this.onActionConfirm=items=>desk.confirm(items);
+    this.onActionConfirm=items=>{
+      const asked=this.context.selvedge;
+      if(asked){
+        const op=desk.drafts.get(items[0]?.arguments?.reference)?.op;
+        if(asked.mode!=='review'||desk.wheel?.number!==asked.number||op?.type!=='mask')return false;
+      }
+      return desk.confirm(items);
+    };
     this.onConsent=async info=>{
       const n=wheelNumber(info.requestText);
-      if(info.kind!=='network'||info.peerOrigin!==new URL(peerBase).host||!n||!desk.current()||this.askedPeer){
+      if(info.kind!=='network'||info.peerOrigin!==new URL(peerBase).host||!n||this.context.selvedge?.number!==n||!desk.current()||this.askedPeer){
         this.gate='denied';return 'decline';
       }
       this.askedPeer=true;
-      const allowed=await permit(null,t('Ask Selvedge?','¿Consultar a Selvedge?'),
-        `<p>${t('Load a public pinwheel recipe from a second origin. It runs here with your current inference provider. The host can see a request for public files.','Carga una receta pública de molino desde un segundo sitio. Se ejecuta aquí con tu proveedor actual. El sitio verá una petición de archivos públicos.')}</p>
+      const cached=this.registry.get(peerBase,'selvedge');
+      const note=cached?t('The public recipe is already loaded for this session. It will run again with your current provider. No new files are needed from Selvedge.',
+        'La receta pública ya está cargada en esta sesión. Se ejecutará otra vez con tu proveedor actual. Selvedge no tendrá que enviar más archivos.'):
+        t('Load three public files from a second site. The host can see those requests. The recipe runs here with your current provider.',
+          'Se leerán tres archivos públicos de otro sitio. Su servidor puede ver las solicitudes. La receta se ejecuta aquí con tu proveedor actual.');
+      const allowed=await permit(null,cached?t('Use Selvedge again?','¿Volver a usar Selvedge?'):t('Ask Selvedge?','¿Consultar a Selvedge?'),
+        `<p>${note}</p>
         <p><strong>${esc(new URL(peerBase).origin)}</strong></p>
         <p>${t('Only this request reaches the other network','La otra red solo recibe esta petición')}</p>
         <pre>${esc(info.requestText)}</pre>
-        <p>${t('No worksheet, history, files or API key go to that site. Saving a pattern is a second decision.','No se comparten la hoja, el historial, los archivos ni la clave de API con ese sitio. Guardar el patrón requiere otra decisión.')}</p>
+        <p>${this.context.selvedge.mode==='view'?t('Preview only. Your worksheet stays here. No save will be offered.','Solo una vista previa. La hoja se queda aquí. No se ofrecerá guardar.'):t('No worksheet, history, files or API key go to that site. Saving a pattern is a second decision.','No se comparten la hoja, el historial, los archivos ni la clave de API con ese sitio. Guardar el patrón requiere otra decisión.')}</p>
         <details><summary>${t('Exact network URL','URL exacta de la red')}</summary><pre>${esc(peerUrl)}</pre></details>`,t('Allow once','Permitir una vez'));
       this.gate=allowed&&desk.current()?'approved':'declined';
       if(this.gate!=='approved')return 'decline';
@@ -91,6 +104,7 @@ export class TableNetwork extends Engine {
       if(this.desk.receipt)return plain(this.desk.receipt.fact);
       if(this.desk.reason)return plain(this.desk.reason);
       if(expired())return plain(errorLabel({code:'stale'}));
+      if(this.context.selvedge?.mode==='view'&&this.desk.wheel)return plain(this.describeWheel());
       if(this.hasKey(options.messages))throw Error('Credential in message.');
       const result=await chat({...options,signal,onContentDelta:undefined});
       signal.throwIfAborted();
@@ -119,6 +133,18 @@ export class TableNetwork extends Engine {
       return {result:{text:JSON.stringify(payload)},slyData:{}};
     }};
   }
+  describeWheel(){
+    const d=this.desk;
+    const n=d.wheel.number;
+    const title=t('Preview only. Wheel ','Solo vista previa. Molino ')+n+'. ';
+    const end=t(' Worksheet unchanged.',' La hoja sigue igual.');
+    try{
+      const x=preview(d.b,d.unit,{change:'wheel',wheel:n},d.wheel);
+      return title+(x.comparison?.fact||x.reason||'')+end;
+    }catch{
+      return title+t('Start an editable batch to calculate the kit count.','Abre un lote editable para calcular la cantidad de kits.')+end;
+    }
+  }
   hasKey(value){
     return !!this.byokKey&&this.byokKey.length>7&&JSON.stringify(value).includes(this.byokKey);
   }
@@ -142,9 +168,16 @@ export class TableNetwork extends Engine {
     this.lastSheet=scope;
     this.running=true;this.gate='';this.askedPeer=false;this.permittedNumber=null;
     this.context.turn=null;this.context.recommended=null;
+    this.context.selvedge=selvedgeIntent(text);
     this.desk.begin();
     const index=this.trace.events.length;
     try{
+      const asked=this.context.selvedge;
+      if(asked){
+        this.context.pending='';
+        this.history=[];
+        if(!asked.number)return {message:guidance(asked.mode),events:[],saved:null,version:this.desk.version};
+      }
       const out=await this.runTurn(text);
       this.control.signal.throwIfAborted();
       const events=this.trace.events.slice(index);
@@ -152,6 +185,7 @@ export class TableNetwork extends Engine {
       if(this.desk.receipt)message=this.desk.receipt.fact;
       else if(this.desk.reason)message=this.desk.reason;
       else if(!this.desk.current())message=errorLabel({code:'stale'});
+      else if(this.gate==='approved'&&this.desk.wheel&&asked?.mode==='view')message=this.describeWheel();
       else if(this.gate==='declined')message=t('Selvedge declined. No pattern was loaded. You can still edit your own.','Rechazaste Selvedge. No se cargó un patrón. Puedes editar el tuyo.');
       else if(this.gate==='denied')message=t('That request is outside the public recipe format. No contact made.','Esa solicitud excede el formato de receta pública. No se contactó al sitio.');
       else if(this.gate==='approved'&&!this.desk.wheel)message=t('The requested pattern could not be verified. No change made.','No se pudo comprobar el patrón solicitado. Sin cambios.');
@@ -170,7 +204,8 @@ export class TableNetwork extends Engine {
         source={read:!!reads.length,facts};
         this.context.recommended=authoritative.at(-1)?.bestPattern;
       }
-      return {message,source,events:publicTrace(events),wheel:this.desk.wheel?.payload,
+      const viewedWheel=asked?.mode==='view'&&this.desk.current()&&!blocked?this.desk.wheel?.number:undefined;
+      return {message,source,events:publicTrace(events),wheel:this.desk.wheel?.payload,viewedWheel,
         saved:this.desk.receipt||null,recommended:this.context.recommended,version:this.desk.commitVersion??this.desk.version};
     }catch(err){
       const report=this.desk.receipt?.fact;
@@ -181,6 +216,8 @@ export class TableNetwork extends Engine {
       if(this.control.signal.aborted||this.hasKey(this.history)||!this.desk.current()){
         this.history=[];this.context.pending='';
       }
+      if(this.context.selvedge)this.history=[];
+      this.context.selvedge=null;
       this.desk.end();this.running=false;
       this.trace.events.length=0;this.trace.spans.clear();
     }

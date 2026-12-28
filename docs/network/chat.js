@@ -105,8 +105,12 @@ function reply(entry,b){
     ${wheel?' <a href="./selvedge/" class="peerLink">Selvedge →</a>':''}
     ${traceList(events)}</article>`;
 }
-export function starters(b,v){
+export function starters(b,v,latest){
   const p=b.plan;
+  const selected=latest?.version===b.version?latest?.viewedWheel:null;
+  const fresh=Number.isInteger(selected)&&selected>=1&&selected<=6;
+  const review=fresh?selected:2;
+  const next=fresh?1+selected%6:2;
   if(v.tab==='cut'&&p.count)return [
     [t('Cut order','Orden de corte'),t('How do I cut ','¿Cómo corto ')+v.focusSheet+'?'],
     [t('Keep what’s left','Qué guardar'),t('What is left over from ','¿Qué sobra de ')+v.focusSheet+'?'],
@@ -120,9 +124,10 @@ export function starters(b,v){
     !p.sheets.length?[t('First steps','Primeros pasos'),t('How do I start?','¿Cómo empiezo?')]:
       p.count<p.goal?[t('Fix the shortage','Completar el lote'),t('How do we fix this shortage?','¿Qué opciones tengo para que alcance?')]:
       [t('Trace the center','Rastrear centro'),t('Where is the center of bag '+v.bag+' from?','¿De dónde sale el centro de la bolsa '+v.bag+'?')],
-    fabric?[t('Without ','Sin ')+fabric+'?',t('What if we lose ','¿Y si falta ')+fabric+'?']:
+    fabric?[t('Without ','¿Sin ')+fabric+'?',t('What if we lose ','¿Y si falta ')+fabric+'?']:
       [t('Add fabric','Añadir tela'),t('Add a new remnant','Añadir un retal')],
-    [t('Ask Selvedge','Pedir un molino'),t('Ask Selvedge for wheel 2.','Pide el molino 2 a Selvedge.')]];
+    [t('Preview wheel ','Ver molino ')+next,t('Show wheel '+next+' from Selvedge.','Muéstrame el molino '+next+' de Selvedge.')],
+    [t('Review wheel ','Revisar molino ')+review,t('Ask Selvedge for wheel '+review+'.','Pide el molino '+review+' a Selvedge.')]];
 }
 
 export function mount(hooks){
@@ -154,8 +159,8 @@ export function mount(hooks){
     if(field){field.scrollIntoView({block:'nearest'});field.focus({preventScroll:true})}
   };
   function options(){
-    shortcuts=starters(b,v);
-    $('#suggest').innerHTML=shortcuts.map(([name,q],i)=>`<button type="button" data-choice="${i}" title="${esc(q)}" ${busy?'disabled':''}>${esc(name)}${i===2?ico('compass',15):''}</button>`).join('');
+    shortcuts=starters(b,v,dialogs.at(-1));
+    $('#suggest').innerHTML=shortcuts.map(([name,q],i)=>`<button type="button" data-choice="${i}" title="${esc(q)}" ${busy?'disabled':''}>${esc(name)}${q.includes('Selvedge')?ico('compass',15):''}</button>`).join('');
   }
   // Keep a short reply in sight on rotation or zoom. Scrolling up to read
   // an earlier answer opts out until the reader returns to the end.

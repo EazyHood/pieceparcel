@@ -14,8 +14,18 @@ Run the workshop on HTTPS or start the offline pair with `node tools/offline.mjs
 | Trace the center of bag 3 | shuttle → website_locate | C3 points to F3 in Bloom |
 | Use Halo for this batch. | shuttle → steward → website_preview → website_apply | A browser-owned dialog shows C3, the new total, the exact operation and the origin. Try declining, then ask again and approve |
 | After applying Halo, ask “Where does F3 R2 go?” or “Where is G1 F2 from?” | shuttle → website_locate | Both identify IWL-FDV and the same 3½″ square, 21″ across and 7″ down. No write or contact |
+| What is Selvedge? | local explanation | No permission dialog |
+| Show wheel 2 from Selvedge. | shuttle → remote wheel → orbit_writer | Permission to use the recipe, then a local preview |
 | Ask Selvedge for wheel 2. | shuttle → remote wheel → orbit_writer, then steward | Two separate choices, first about contact and later about saving |
 | Order fabric from a shop. | shuttle → cutting_desk → website_inspect | No order or external contact is possible |
+
+## Check the boundary between a question, a preview and an edit
+
+A [small parser](../docs/network/selvedge.js) reads each wheel request before the model runs. An explicit request needs one number from 1 through 6. An explanation, a withdrawal or an ambiguous number ends here. This is a limited English and Spanish grammar. Unsupported phrasing may need to be reworded. It does not grant permission to read or save anything.
+
+A direct preview and an edit request both ask for permission to use Selvedge. The first approved use loads the partner manifest, network and link metadata. Within this session the runtime can reuse the verified recipe. It still asks again, and the public request must match the number. Preview output is computed against the current sheet. A preview cannot open the save dialog. A new edit request needs its own approval to apply the checked pattern.
+
+Run `node --test test/choices.test.mjs` with Node.js 22.16 or later. Two simulated origins exercise the shipped session, including repeated reads and a scripted provider that proposes the wrong wheel. The test does not contact a live provider.
 
 ## Public data, local execution
 
@@ -40,7 +50,7 @@ The remote reference is `https://raw.githubusercontent.com/EazyHood/pieceparcel/
 
 1. Request wheel 2. Decline. The table can continue immediately and makes no request to the partner host.
 2. Ask again. The permission dialog shows the full canonical request `Draft wheel 2.` and names the partner host. If allowed, the browser reads public files without cookies, authorization or a request body. As with a normal file visit the host can see connection metadata. The partner agent runs **on the visitor's device** using the caller's inference policy. It receives only that one instruction, with no private fields, history or stock. A cached partner still needs permission on each new request.
-3. The writer expands six seeds into four positions each. C3 stays fixed. The browser checks the returned grid against the recipe, counts and exact requested number. Only validated rows may reach the table. A separate review shows the proposed edit. Decline to leave the table unchanged.
+3. The writer expands six seeds into four positions each. C3 stays fixed. The browser checks the returned grid against the recipe, counts and exact requested number. Only validated rows may reach the table. For an edit request, a separate review shows the proposed edit. Decline to leave the table unchanged.
 4. The optional [action bridge](../docs/bridge/bridge-actions.js) exports only isolated rectangle measurement to explicitly allowed callers at `https://eazyhood.github.io` and the local test origin `http://127.0.0.1:5486`. Other origins can read the public definitions, but the bridge offers them no action. The worksheet is never shared through it.
 
 ## Inference choices

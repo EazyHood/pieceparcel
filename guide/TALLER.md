@@ -14,6 +14,16 @@ Cada kit contiene las piezas de un bloque. Si el grupo tiene que armar una colch
 
 En un CSV de inventario, usa `id,role,width_cm,height_cm,print` para centímetros o `id,role,width_in,height_in,print` para pulgadas. Escribe las dos longitudes en la unidad del encabezado. Usa punto decimal y separa los campos con comas. Si cambias de unidad, convierte las dos columnas.
 
+## Ver un molino y decidir después
+
+En **Diseño**, con el asistente local, pregunta «¿Qué es Selvedge?». La explicación no consulta al otro sitio.
+
+1. Pulsa **Ver molino 2**. Comprueba la dirección y decide si quieres permitir la consulta. En la primera consulta autorizada se leen tres archivos. Si usas el paquete local, las dos direcciones apuntan a tu equipo.
+2. Mira la miniatura y la cantidad de kits. La muestra Flor pasa de cuatro a cinco en la vista previa. La hoja conserva los cuatro originales. Al pulsar **Ver molino 3**, verás la opción siguiente. Después del 6 vuelve el 1.
+3. Para probar el que tienes a la vista, pulsa **Revisar molino** con su número. El taller pide permiso de nuevo y utiliza la receta ya cargada. Guardar el cambio requiere otra decisión. Si rechazas, tu hoja sigue igual.
+
+También puedes escribir «Muéstrame el molino 6 de Selvedge sin guardarlo». Si quieres cambiar el diseño después, pide «Pide el molino 6 a Selvedge». Comprueba el número y el reparto antes de guardar. Un lote fijado para cortar se conserva.
+
 ## Pasar los sobrantes a otra mesa
 
 1. **Guarda dos archivos del mismo plano.** En Archivos elige **Descargar paquete** para el JSON y **Exportar sobrantes previstos** para el CSV. El CSV empieza por `group,original,part`. Conserva ambos para identificar las piezas cuando cambien los códigos.
