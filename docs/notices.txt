@@ -47,6 +47,10 @@ SOFTWARE.
 Cognizant AI Labs
 https://github.com/cognizant-ai-labs/agentic-web/tree/3655714f0182f834c561b78ba012a9c604b569c1/skills/agentify-website
 
+Action bridges / Puentes de acciones
+bridge/action-bridge.html
+https://github.com/cognizant-ai-labs/agentic-web/blob/3655714f0182f834c561b78ba012a9c604b569c1/skills/agentify-website/templates/bridge/action-bridge.html
+
 See runtime/README.md for upstream revisions. These runtime files are unchanged.
 Consulta runtime/README.md para conocer los cambios previos de los autores.
 
@@ -232,6 +236,7 @@ Consulta runtime/README.md para conocer los cambios previos de los autores.
 =================================
 
 JSON-Patch
+Copyright (c) 2013-2021 Joachim Wester
 Copyright (c) 2017-2022 Joachim Wester
 https://github.com/Starcounter-Jack/JSON-Patch
 

@@ -1,7 +1,7 @@
 import { $,tr as t,language,lang,ico } from './ui.js';
 const art=new URL('../art/',import.meta.url).href;
 export const fabricURL=ink=>art+'f'+ink+'.webp';
-const peer=location.pathname.includes('/selvedge/');
+const peer=document.body.classList.contains('selvedge');
 const base=peer?'../':'./';
 export const folder=base;
 export const fileLink=(file,label)=>`<a download href="${base}${file}">${label} ${ico('save',14)}</a>`;

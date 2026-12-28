@@ -8,7 +8,7 @@ This workshop, examples, geometry verifier, site actions, two networks, training
 - [DM Sans](https://fontsource.org/fonts/dm-sans), [Fraunces](https://fontsource.org/fonts/fraunces) and [IBM Plex Mono](https://fontsource.org/fonts/ibm-plex-mono) are self-hosted Latin WOFF2 files from Fontsource 6.0.0. Each has its own OFL 1.1 notice in [art](../docs/art/).
 - The development-only package [@napi-rs/canvas](https://www.npmjs.com/package/@napi-rs/canvas) rasterizes procedural prints and fabric lighting. See [the locked versions](../package-lock.json). No external fonts or analytics are fetched by the cutting table.
 
-The portable checker is built from the separate verifier and selected interface modules. It embeds the three original font notices, the MIT license, images and practice files. It contains neither the sponsor runtime nor the assistant. Regenerate it with `node tools/portable-check.mjs`.
+The portable checker is built from the separate verifier and selected interface modules. It embeds the three original font notices, the MIT license, images and practice files. It contains neither the sponsor runtime nor the assistant. Regenerate it with `node tools/portable-check.mjs my-copy.html`. Choose a new filename so the existing copy stays intact.
 
 ## Art, code and data
 
