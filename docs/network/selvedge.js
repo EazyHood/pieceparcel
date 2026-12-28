@@ -13,7 +13,7 @@ const decline=/\b(no|not|nor|never|don't|dont|shouldn't|won't|wouldn't|nunca|jam
 const privacy=/\b(privacy|sharing|share[sd]?|what (?:can|does|will) selvedge (?:get|see|know|read)|personal data|my (?:sheet|worksheet|file|measurements|data|key)|compart\w*|privacidad|mis (?:datos|medidas|archivos)|mi (?:hoja|archivo|clave)|que (?:ve|recibe|sabe|lee) selvedge)\b/;
 const help=/\b(what|why|when|who|how|which|is it|is there|does|would|what's|explain|tell me about|que|quien|por que|cuando|como|para que|cuant\w+|es posible|se puede|explic\w*|saber|informacion|puedo)\b/;
 const lookup=/^(?:show(?: me)?|let me see|preview|compare|view|see|look up|read|display|check|ver|muestra(?:me)?|mostrar(?:me)?|ensena(?:me)?|ensenar(?:me)?|(?:quiero|quisiera|me gustaria) ver|revisa|revisar|consulta|consultar|compara|comparar|previsualiza|previsualizar|lee)\b/;
-const ask=/^(?:ask|request|get|load|use|bring|apply|order|draft|fetch|pick|pide(?:le)?|pedir(?:le)?|trae(?:me)?|traer(?:me)?|solicita|solicitar|usa|usar|aplica|aplicar|carga|cargar|elige|busca)\b/;
+const ask=/^(?:ask|review|request|get|load|use|bring|apply|order|draft|fetch|pick|pide(?:le)?|pedir(?:le)?|trae(?:me)?|traer(?:me)?|solicita|solicitar|usa|usar|aplica|aplicar|carga|cargar|elige|busca)\b/;
 const prompt=(mode)=>({mode,number:null});
 const index=new Map('one uno two dos three tres four cuatro five cinco six seis'.split(' ').map((w,i)=>[w,Math.floor(i/2)+1]));
 const recipe=/^(?:(?:a |from )?selvedge (?:(?:for|por) )?)?(?:(?:a|the|el|un|la|una) )?(?:pinwheel|wheel|molino|molinillo|remolino|rueda)(?: (?:number|numero|num))? #?([1-6]|one|uno|two|dos|three|tres|four|cuatro|five|cinco|six|seis)(?: (?:from|of|a|de|via|en) selvedge)?$/;
@@ -24,17 +24,23 @@ export function selvedgeIntent(text){
   if(privacy.test(line))return prompt('privacy');
   if(block.test(line))return prompt('offline');
   if(line.length>220||/["“”«»\x60<>]/u.test(line))return prompt('explain');
+  // Bare questions can describe what the tool does. Named requests addressed
+  // to the assistant may ask it to show or review a specific wheel.
+  if(/[?¿]/.test(line)&&!/(?:^|[., ]+)[¿]?(?:(?:please|por favor|porfa|shuttle)[, ]+)*(?:(?:can|could|will|would) you|(?:me )?(?:puedes|podrias|podes)|me (?:muestras|ensenas|pides))\b/.test(line))return prompt('explain');
   line=line.replace(/[.?!]+$/,'').replace(/[, ]+(please|por favor|porfa)$/,'').trim();
   const requestedView=noChange.test(line);
   line=line.replace(noChange,'').trim();
   if(help.test(line))return prompt('explain');
   if(decline.test(line))return prompt('offline');
-  // Permit a short topic label in a separate sentence, never another request.
-  const parts=line.split(/\.\s+/);
-  if(parts.length===2&&/^[a-z]+(?: [a-z]+)?$/.test(parts[0])&&!subject.test(parts[0])&&!ask.test(parts[0])&&!lookup.test(parts[0]))line=parts[1];
-  line=line.replace(/^[¿¡]/,'').replace(/^(?:(?:please|por favor|porfa|shuttle|can you|could you|will you|puedes|podrias|me puedes)[, ]+)+/,'');
+  // Only discard a greeting. Discarding arbitrary leading words could drop
+  // a constraint like “Solo ver.” or “View only.” before an edit request.
+  line=line.replace(/^(?:hello|hi|hey|hola|buenas)(?: shuttle)?[.,]\s+/,'');
+  line=line.replace(/^[¿¡]/,'').replace(/^(?:(?:please|por favor|porfa|shuttle|can you|could you|will you|would you|puedes|podes|podrias|me puedes|me podrias)[, ]+)+/,'');
+  line=line.replace(/^me (muestras|ensenas)\b/,'muestrame').replace(/^me pides\b/,'pide');
   const just=/^(just|only|solo|solamente)\s+/.test(line);
   if(just)line=line.replace(/^(just|only|solo|solamente)\s+/,'');
+  // The review label is also a supported command when typed verbatim.
+  if(/^revisar molino [1-6]$/.test(line))line=line.replace(/^revisar /,'review ');
   const only=lookup.test(line);
   const verb=only?lookup:ask;
   if(!verb.test(line))return prompt('explain');

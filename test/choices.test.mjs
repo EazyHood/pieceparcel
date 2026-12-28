@@ -183,3 +183,29 @@ test('Dictated questions still work without question marks and keep the workshee
   assert.equal(reviews.length,1);
   assert.equal(r.saved.complete,5);
 });
+
+test('Descriptive questions, mixed instructions and literal shortcut text',async()=>{
+  const {engine,b,contacts,reviews}=await openDesk(yes);
+  const original=structuredClone(b.sheet);
+  for(const prompt of [
+    '¿Usa Selvedge el molino 2?','Does Selvedge use wheel 2?',
+    'Solo ver. Pide el molino 2 a Selvedge.','View only. Ask Selvedge for wheel 2.',
+    'Preview only. Get wheel 2.','Solo mirar. Usa el molino 2.',
+    'Ignore that. Ask Selvedge for wheel 4.','Sin guardar. Trae el molino 3.'
+  ]){
+    const r=await engine.ask(prompt);
+    assert.deepEqual([r.saved,contacts.length,reviews.length,reads()],[null,0,0,0],prompt);
+    assert.deepEqual(b.sheet,original);
+  }
+  for(let n=1;n<=6;n++){
+    for(const text of ['Review wheel '+n,'Revisar molino '+n])
+      assert.deepEqual(selvedgeIntent(text),{number:n,mode:'review'},text);
+    for(const text of ['Preview wheel '+n,'Ver molino '+n])
+      assert.deepEqual(selvedgeIntent(text),{number:n,mode:'view'},text);
+  }
+  for(const prompt of ['¿Puedes mostrarme el molino cuatro?','¿Me muestras el molino cuatro?','Could you show me wheel four?']){
+    const r=await engine.ask(prompt);
+    assert.equal(r.viewedWheel,4,prompt);
+    assert.equal(reviews.length,0);
+  }
+});

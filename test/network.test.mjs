@@ -404,7 +404,7 @@ test('a live session profile keeps its router across a consenting peer call (scr
     const lastMessage=input.messages.at(-1).content;
     if(opts.headers.Authorization!=='Bearer '+marker||opts.body.includes(marker))flagged.push('credential');
     if(opts.body.includes(privateNote))flagged.push('private field');
-    if(!names.includes('cutting_desk')&&opts.body.includes('operator phrase'))flagged.push('chat');
+    if(!names.includes('cutting_desk')&&opts.body.includes('Hello Shuttle'))flagged.push('chat');
     switch(++step){
       case 1:return invoke(names.find(n=>n.endsWith('_selvedge')),{request:'Draft wheel 2.'});
       case 2:return invoke('orbit_writer',{request:'Draft wheel 2.'});
@@ -416,7 +416,7 @@ test('a live session profile keeps its router across a consenting peer call (scr
       default:throw Error('extra call');
     }
   });
-  const out=await e.ask('operator phrase. Ask Selvedge for wheel 2.');
+  const out=await e.ask('Hello Shuttle. Ask Selvedge for wheel 2.');
   assert.equal(contacts.length,1);assert.equal(reviews.length,1);
   assert.equal(step,7);assert.deepEqual(flagged,[]);
   assert.deepEqual(out.wheel,JSON.parse(block));assert.equal(out.saved,null);

@@ -251,7 +251,7 @@ export function mount(hooks){
     log.scrollTop=log.scrollHeight;
     log.lastElementChild.scrollIntoView({block:'nearest'});
   }
-  async function send(query){
+  async function send(query,shortcut=null){
     const input=$('#question'),q=query.trim();
     const id=epoch,unit=v.u,before=b.version;
     const hasDraft=()=>!!$('#station input[data-dirty]');
@@ -294,12 +294,21 @@ export function mount(hooks){
       waiting?.session?.trace.removeEventListener('event',setStage);
       waiting=null;busy=false;
       if($('#waitLine'))sync();
+      // A disabled shortcut is replaced during a turn. Restore its position
+      // for keyboard users unless they moved focus to another control.
+      if(shortcut!=null)requestAnimationFrame(()=>{
+        const current=document.activeElement;
+        if(id!==epoch||busy||document.querySelector('dialog[open]'))return;
+        if(current!==document.body&&current!==$('#stopCall')&&!current?.closest('dialog:not([open])'))return;
+        const again=root.querySelector('[data-choice="'+shortcut+'"]');
+        if(again&&!again.disabled)again.focus();
+      });
     }
   }
   root.addEventListener('click',e=>{
     const choice=e.target.closest('[data-choice]')?.dataset.choice;
     const key=e.target.closest('[data-draft]')?.dataset.draft;
-    if(choice!=null)send(shortcuts[+choice][1]);
+    if(choice!=null)send(shortcuts[+choice][1],e.detail===0?choice:null);
     if(key)send(t('Use ','Usa ')+names(key));
   });
   window.addEventListener('pagehide',()=>{

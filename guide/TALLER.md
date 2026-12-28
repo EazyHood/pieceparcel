@@ -22,7 +22,7 @@ En **Diseño**, con el asistente local, pregunta «¿Qué es Selvedge?». La exp
 2. Mira la miniatura y la cantidad de kits. La muestra Flor pasa de cuatro a cinco en la vista previa. La hoja conserva los cuatro originales. Al pulsar **Ver molino 3**, verás la opción siguiente. Después del 6 vuelve el 1.
 3. Para probar el que tienes a la vista, pulsa **Revisar molino** con su número. El taller pide permiso de nuevo y utiliza la receta ya cargada. Guardar el cambio requiere otra decisión. Si rechazas, tu hoja sigue igual.
 
-También puedes escribir «Muéstrame el molino 6 de Selvedge sin guardarlo». Si quieres cambiar el diseño después, pide «Pide el molino 6 a Selvedge». Comprueba el número y el reparto antes de guardar. Un lote fijado para cortar se conserva.
+**Revisar molino** corresponde al último que acabas de ver. Para volver a otro directamente, escribe «Muéstrame el molino 6 de Selvedge sin guardarlo» o «Pide el molino 6 a Selvedge». Puedes sustituir el 6 por cualquier número del 1 al 6. Comprueba el número y el reparto antes de guardar. Un lote fijado para cortar se conserva.
 
 ## Pasar los sobrantes a otra mesa
 
