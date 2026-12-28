@@ -25,6 +25,7 @@ export function start(render){
     $('footer').innerHTML=`<a class="returnLink" href="${base}${current}">${ico('back',16)} PieceParcel</a>
       <div class="inline">${peer?`<a href="./agent-manifest.json">Agent manifest</a><a href="./selvedge.hocon">HOCON</a><a href="../check.html${current}">Parcel Check</a>`:
       `<a href="./selvedge/${current}">Selvedge</a>${fileLink('parcel-check.mjs',t('Standalone verifier','Verificador independiente'))}`}
+      <a href="${base}notices.txt" download="pieceparcel-licenses.txt">${t('Licenses (TXT)','Licencias (TXT)')}</a>
       <a href="https://github.com/EazyHood/pieceparcel">GitHub ↗</a></div>`;
     $('#swap').onclick=()=>{
       const code=lang()==='es'?'en':'es';

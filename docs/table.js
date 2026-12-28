@@ -46,7 +46,7 @@ function head(){
   const status=b.problem?errorLabel({code:'damaged'}):!b.storage?t('Tab only. Save a packet before leaving.','Solo en esta pestaña. Descarga el paquete antes de salir.'):b.saved?t('Saved on this browser','Guardado en este navegador'):t('Changes save on this browser','Los cambios se guardan en este navegador');
   $('#warning').innerHTML=b.problem?`<div class="notify">${status} ${btn('memory',t('Use this tab','Usar esta pestaña'),'soft')}</div>`:'';
   $('#footer').innerHTML=`<div class="inline"><span>${status}</span>${btn('save',ico('save',15)+t('Download packet','Descargar paquete'),'under')}</div>
-    <div class="inline">${btn('guide',t('Guide','Guía'),'under')}${btn('about',t('How it works','Cómo funciona'),'under')}<a href="./check.html?lang=${lang()}">${t('Parcel Check','Verificar paquete')}</a><a href="./selvedge/?lang=${lang()}">Selvedge</a><a href="./network.html?lang=${lang()}">${t('Network checks','Pruebas de red')}</a><a href="./agent-manifest.json">${t('Manifest','Manifiesto')}</a></div>`;
+    <div class="inline">${btn('guide',t('Guide','Guía'),'under')}${btn('about',t('How it works','Cómo funciona'),'under')}<a href="./check.html?lang=${lang()}">${t('Parcel Check','Verificar paquete')}</a><a href="./selvedge/?lang=${lang()}">Selvedge</a><a href="./network.html?lang=${lang()}">${t('Network checks','Pruebas de red')}</a><a href="./agent-manifest.json">${t('Manifest','Manifiesto')}</a><a href="./notices.txt" download="pieceparcel-licenses.txt">${t('Licenses (TXT)','Licencias (TXT)')}</a></div>`;
 }
 function preserveFocus(name) {
   if(!name||$('#dialog').open)return;

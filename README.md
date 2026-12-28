@@ -77,3 +77,7 @@ The first command checks file references, upstream runtime hashes, network defin
 [Carquinez Strait Stitchers](https://cssquilter.org/community-outreach/) lists sizes for donated scraps and invites volunteers to take kits home to sew. [Sew4Service](https://www.sew4service.org/patterns) publishes projects for volunteers. A [Project Linus UK scrap quilt guide](https://projectlinusuk.org.uk/tag/scrap-quilts/) illustrates why cutting dimensions and seam allowance must agree. Those public descriptions informed the workflow. These groups have not endorsed or tested PieceParcel. The worked example demonstrates a calculation and handoff, with no claim of measured savings or adoption.
 
 Built for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). Development included AI-assisted code, design, tests and writing. The tabletop image was generated with OpenAI image generation. The nine print designs and four seam maps are procedural. [Credits, provenance and reuse](guide/CREDITS.md) · [MIT license for original code](LICENSE)
+
+## Distribution notices
+
+[Download the local license texts](docs/notices.txt). This file collects the original project license, the Agentic Web browser runtime terms, MIT notices for JSON-Patch and js-sha256, and the font licenses. The **Licenses (TXT)** link in the app saves a copy without leaving the current page.

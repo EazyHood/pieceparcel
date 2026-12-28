@@ -26,3 +26,7 @@ node tools/check.mjs
 ```
 
 The workshop sources linked in the [README](../README.md) document real practices and constraints. The example inventory, bag plans and sample dimensions were devised independently. No group, equipment vendor or model provider is represented as a sponsor of PieceParcel.
+
+## Distribution notices
+
+[Download the local license texts](../docs/notices.txt). This file collects the original project license, the Agentic Web browser runtime terms, MIT notices for JSON-Patch and js-sha256, and the font licenses. The **Licenses (TXT)** link in the app saves a copy without leaving the current page.
